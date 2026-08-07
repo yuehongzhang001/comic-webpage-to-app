@@ -1,0 +1,11 @@
+name = "webtoapp-sync"
+main = "src/index.ts"
+compatibility_date = "2026-08-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "webtoapp-sync-db"
+database_id = "657490ca-3039-43a6-8c0d-effec7887151"
+
+# Secrets are NOT set here. Run:
+#   wrangler secret put JWT_SECRET

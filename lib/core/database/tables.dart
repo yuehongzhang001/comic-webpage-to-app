@@ -35,6 +35,8 @@ class Chapters extends Table {
   IntColumn get lastImageIndex => integer().withDefault(const Constant(0))();
   RealColumn get lastScrollOffset => real().withDefault(const Constant(0))();
   DateTimeColumn get parsedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt =>
+      dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -43,6 +45,23 @@ class Chapters extends Table {
   List<Set<Column>> get uniqueKeys => [
         {comicId, sourceUrl},
       ];
+}
+
+/// Reading progress pulled from the sync backend for a chapter that hasn't
+/// been scraped on this device yet. Consumed and deleted by `mergeChapters`
+/// once a matching `Chapter` row is created locally.
+@DataClassName('PendingChapterProgressRow')
+class PendingChapterProgress extends Table {
+  TextColumn get comicSourceId => text()();
+  TextColumn get comicSourceUrl => text()();
+  TextColumn get chapterSourceUrl => text()();
+  BoolColumn get isRead => boolean().withDefault(const Constant(false))();
+  IntColumn get lastImageIndex => integer().withDefault(const Constant(0))();
+  RealColumn get lastScrollOffset => real().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {comicSourceId, comicSourceUrl, chapterSourceUrl};
 }
 
 @DataClassName('ComicImageRow')

@@ -14,6 +14,21 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
+/// A local chapter's progress paired with its parent comic's natural key —
+/// the shape the sync layer needs to build a push payload, since local
+/// chapter/comic ids are device-generated and not sent to the backend.
+class ChapterProgressForSync {
+  const ChapterProgressForSync({
+    required this.comicSourceId,
+    required this.comicSourceUrl,
+    required this.chapter,
+  });
+
+  final String comicSourceId;
+  final String comicSourceUrl;
+  final Chapter chapter;
+}
+
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dir = await getApplicationDocumentsDirectory();
@@ -22,14 +37,14 @@ LazyDatabase _openConnection() {
   });
 }
 
-@DriftDatabase(tables: [Comics, Chapters, ComicImages])
+@DriftDatabase(tables: [Comics, Chapters, ComicImages, PendingChapterProgress])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,6 +52,10 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.addColumn(comics, comics.isArchived);
+          }
+          if (from < 3) {
+            await m.addColumn(chapters, chapters.updatedAt);
+            await m.createTable(pendingChapterProgress);
           }
         },
       );
@@ -133,8 +152,16 @@ class AppDatabase extends _$AppDatabase {
 
   /// Inserts chapters that don't already exist (matched by `comicId +
   /// sourceUrl`, never by title) and leaves existing rows — and their read
-  /// progress — untouched. Runs in a single transaction.
-  Future<void> mergeChapters(String comicId, List<Chapter> parsed) async {
+  /// progress — untouched. Runs in a single transaction. Newly inserted
+  /// chapters consume any matching [PendingChapterProgress] staged by a
+  /// sync pull that arrived before this comic's chapter list was ever
+  /// scraped on this device.
+  Future<void> mergeChapters(
+    String comicId,
+    List<Chapter> parsed, {
+    String? comicSourceId,
+    String? comicSourceUrl,
+  }) async {
     await transaction(() async {
       final existing = await (select(chapters)
             ..where((c) => c.comicId.equals(comicId)))
@@ -143,13 +170,37 @@ class AppDatabase extends _$AppDatabase {
 
       for (final chapter in parsed) {
         if (existingUrls.contains(chapter.sourceUrl)) continue;
+
+        PendingChapterProgressRow? pending;
+        if (comicSourceId != null && comicSourceUrl != null) {
+          pending = await (select(pendingChapterProgress)
+                ..where((p) =>
+                    p.comicSourceId.equals(comicSourceId) &
+                    p.comicSourceUrl.equals(comicSourceUrl) &
+                    p.chapterSourceUrl.equals(chapter.sourceUrl)))
+              .getSingleOrNull();
+        }
+
         await into(chapters).insert(ChaptersCompanion.insert(
           id: chapter.id,
           comicId: comicId,
           title: chapter.title,
           sourceUrl: chapter.sourceUrl,
           chapterOrder: chapter.chapterOrder,
+          isRead: Value(pending?.isRead ?? false),
+          lastImageIndex: Value(pending?.lastImageIndex ?? 0),
+          lastScrollOffset: Value(pending?.lastScrollOffset ?? 0),
+          updatedAt: Value(pending?.updatedAt ?? DateTime.now()),
         ));
+
+        if (pending != null) {
+          await (delete(pendingChapterProgress)
+                ..where((p) =>
+                    p.comicSourceId.equals(comicSourceId!) &
+                    p.comicSourceUrl.equals(comicSourceUrl!) &
+                    p.chapterSourceUrl.equals(chapter.sourceUrl)))
+              .go();
+        }
       }
     });
   }
@@ -165,6 +216,97 @@ class AppDatabase extends _$AppDatabase {
         lastImageIndex: Value(lastImageIndex),
         lastScrollOffset: Value(lastScrollOffset),
         isRead: isRead == null ? const Value.absent() : Value(isRead),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  // ---- Sync ----
+
+  Future<ComicRow?> findComicByNaturalKey(
+      String sourceId, String sourceUrl) async {
+    return (select(comics)
+          ..where((c) =>
+              c.sourceId.equals(sourceId) & c.sourceUrl.equals(sourceUrl)))
+        .getSingleOrNull();
+  }
+
+  /// Looks up a local chapter by its comic's natural key + the chapter's own
+  /// `sourceUrl` (local ids are device-generated and not stable across
+  /// devices, so sync must never key off them).
+  Future<Chapter?> findChapterByNaturalKey(
+    String comicSourceId,
+    String comicSourceUrl,
+    String chapterSourceUrl,
+  ) async {
+    final query = select(chapters).join([
+      innerJoin(comics, comics.id.equalsExp(chapters.comicId)),
+    ])
+      ..where(comics.sourceId.equals(comicSourceId) &
+          comics.sourceUrl.equals(comicSourceUrl) &
+          chapters.sourceUrl.equals(chapterSourceUrl));
+    final row = await query.getSingleOrNull();
+    return row == null ? null : _chapterFromRow(row.readTable(chapters));
+  }
+
+  /// All local comics regardless of archive state — used to build a full
+  /// sync push payload.
+  Future<List<Comic>> getAllComicsForSync() async {
+    final rows = await select(comics).get();
+    return rows.map(_comicFromRow).toList();
+  }
+
+  /// All local chapter progress joined with its comic's natural key, for
+  /// building a full sync push payload.
+  Future<List<ChapterProgressForSync>> getAllChapterProgressForSync() async {
+    final query = select(chapters).join([
+      innerJoin(comics, comics.id.equalsExp(chapters.comicId)),
+    ]);
+    final rows = await query.get();
+    return rows
+        .map((row) => ChapterProgressForSync(
+              comicSourceId: row.readTable(comics).sourceId,
+              comicSourceUrl: row.readTable(comics).sourceUrl,
+              chapter: _chapterFromRow(row.readTable(chapters)),
+            ))
+        .toList();
+  }
+
+  Future<void> applyRemoteChapterProgress(
+    String chapterId, {
+    required bool isRead,
+    required int lastImageIndex,
+    required double lastScrollOffset,
+    required DateTime updatedAt,
+  }) {
+    return (update(chapters)..where((c) => c.id.equals(chapterId))).write(
+      ChaptersCompanion(
+        isRead: Value(isRead),
+        lastImageIndex: Value(lastImageIndex),
+        lastScrollOffset: Value(lastScrollOffset),
+        updatedAt: Value(updatedAt),
+      ),
+    );
+  }
+
+  Future<void> upsertPendingChapterProgress({
+    required String comicSourceId,
+    required String comicSourceUrl,
+    required String chapterSourceUrl,
+    required bool isRead,
+    required int lastImageIndex,
+    required double lastScrollOffset,
+    required DateTime updatedAt,
+  }) {
+    return into(pendingChapterProgress).insertOnConflictUpdate(
+      PendingChapterProgressCompanion.insert(
+        comicSourceId: comicSourceId,
+        comicSourceUrl: comicSourceUrl,
+        chapterSourceUrl: chapterSourceUrl,
+        isRead: Value(isRead),
+        lastImageIndex: Value(lastImageIndex),
+        lastScrollOffset: Value(lastScrollOffset),
+        updatedAt: updatedAt,
       ),
     );
   }
@@ -237,6 +379,7 @@ class AppDatabase extends _$AppDatabase {
         isRead: row.isRead,
         lastImageIndex: row.lastImageIndex,
         lastScrollOffset: row.lastScrollOffset,
+        updatedAt: row.updatedAt,
         parsedAt: row.parsedAt,
       );
 

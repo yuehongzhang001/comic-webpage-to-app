@@ -71,9 +71,15 @@ class ComicRepository {
           isRead: false,
           lastImageIndex: 0,
           lastScrollOffset: 0,
+          updatedAt: DateTime.now(),
         ),
     ];
-    await _db.mergeChapters(comic.id, chapters);
+    await _db.mergeChapters(
+      comic.id,
+      chapters,
+      comicSourceId: comic.sourceId,
+      comicSourceUrl: comic.sourceUrl,
+    );
 
     return comic;
   }
@@ -100,9 +106,15 @@ class ComicRepository {
           isRead: false,
           lastImageIndex: 0,
           lastScrollOffset: 0,
+          updatedAt: DateTime.now(),
         ),
     ];
-    await _db.mergeChapters(comic.id, chapters);
+    await _db.mergeChapters(
+      comic.id,
+      chapters,
+      comicSourceId: comic.sourceId,
+      comicSourceUrl: comic.sourceUrl,
+    );
     await _db.upsertComic(comic.copyWith(updatedAt: DateTime.now()));
   }
 

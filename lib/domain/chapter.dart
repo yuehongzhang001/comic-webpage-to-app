@@ -11,6 +11,7 @@ class Chapter {
     required this.isRead,
     required this.lastImageIndex,
     required this.lastScrollOffset,
+    required this.updatedAt,
     this.parsedAt,
   });
 
@@ -23,6 +24,7 @@ class Chapter {
   final bool isRead;
   final int lastImageIndex;
   final double lastScrollOffset;
+  final DateTime updatedAt;
   final DateTime? parsedAt;
 
   Chapter copyWith({
@@ -30,6 +32,7 @@ class Chapter {
     bool? isRead,
     int? lastImageIndex,
     double? lastScrollOffset,
+    DateTime? updatedAt,
     DateTime? parsedAt,
   }) {
     return Chapter(
@@ -42,6 +45,7 @@ class Chapter {
       isRead: isRead ?? this.isRead,
       lastImageIndex: lastImageIndex ?? this.lastImageIndex,
       lastScrollOffset: lastScrollOffset ?? this.lastScrollOffset,
+      updatedAt: updatedAt ?? this.updatedAt,
       parsedAt: parsedAt ?? this.parsedAt,
     );
   }

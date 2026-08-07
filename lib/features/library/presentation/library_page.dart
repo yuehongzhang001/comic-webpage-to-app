@@ -18,6 +18,11 @@ class LibraryPage extends ConsumerWidget {
         title: const Text('书架'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.cloud_sync_outlined),
+            tooltip: '云同步',
+            onPressed: () => context.push('/sync'),
+          ),
+          IconButton(
             icon: const Icon(Icons.archive_outlined),
             tooltip: '已归档',
             onPressed: () => context.push('/archived'),
