@@ -54,7 +54,16 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(comics, comics.isArchived);
           }
           if (from < 3) {
-            await m.addColumn(chapters, chapters.updatedAt);
+            // SQLite's ALTER TABLE ADD COLUMN forbids a non-constant default
+            // (drift's `currentDateAndTime` compiles to a function call) on a
+            // NOT NULL column, so this can't go through `m.addColumn` as
+            // declared on the table — issue the DDL with a literal instead.
+            final nowEpochSeconds =
+                DateTime.now().millisecondsSinceEpoch ~/ 1000;
+            await customStatement(
+              'ALTER TABLE chapters ADD COLUMN updated_at INTEGER NOT NULL '
+              'DEFAULT $nowEpochSeconds',
+            );
             await m.createTable(pendingChapterProgress);
           }
         },
