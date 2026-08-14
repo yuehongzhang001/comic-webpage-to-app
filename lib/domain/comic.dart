@@ -7,7 +7,6 @@ class Comic {
     required this.createdAt,
     required this.updatedAt,
     this.coverUrl,
-    this.lastReadChapterId,
     this.isArchived = false,
   });
 
@@ -18,14 +17,12 @@ class Comic {
   final String? coverUrl;
   final DateTime createdAt;
   final DateTime updatedAt;
-  final String? lastReadChapterId;
   final bool isArchived;
 
   Comic copyWith({
     String? title,
     String? coverUrl,
     DateTime? updatedAt,
-    String? lastReadChapterId,
     bool? isArchived,
   }) {
     return Comic(
@@ -36,7 +33,6 @@ class Comic {
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       coverUrl: coverUrl ?? this.coverUrl,
-      lastReadChapterId: lastReadChapterId ?? this.lastReadChapterId,
       isArchived: isArchived ?? this.isArchived,
     );
   }

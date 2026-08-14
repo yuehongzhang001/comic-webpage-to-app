@@ -1,5 +1,5 @@
-import { jsonResponse, upsertChapterProgressIfNewer, upsertComicIfNewer } from "../db";
-import type { ChapterProgressSyncDto, ComicSyncDto, Env, PushRequestBody } from "../types";
+import { jsonResponse, upsertComicIfNewer, upsertProgressIfNewer } from "../db";
+import type { ComicSyncDto, Env, ProgressSyncDto, PushRequestBody } from "../types";
 
 function isComicDto(value: unknown): value is ComicSyncDto {
   if (typeof value !== "object" || value === null) return false;
@@ -13,14 +13,13 @@ function isComicDto(value: unknown): value is ComicSyncDto {
   );
 }
 
-function isProgressDto(value: unknown): value is ChapterProgressSyncDto {
+function isProgressDto(value: unknown): value is ProgressSyncDto {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
   return (
     typeof v.comicSourceId === "string" &&
     typeof v.comicSourceUrl === "string" &&
     typeof v.chapterSourceUrl === "string" &&
-    typeof v.isRead === "boolean" &&
     typeof v.lastImageIndex === "number" &&
     typeof v.lastScrollOffset === "number" &&
     typeof v.updatedAt === "number"
@@ -36,9 +35,7 @@ export async function handleSyncPush(request: Request, env: Env, userId: string)
   }
 
   const comics = Array.isArray(body.comics) ? body.comics.filter(isComicDto) : [];
-  const chapterProgress = Array.isArray(body.chapterProgress)
-    ? body.chapterProgress.filter(isProgressDto)
-    : [];
+  const progress = Array.isArray(body.progress) ? body.progress.filter(isProgressDto) : [];
 
   let comicsApplied = 0;
   for (const comic of comics) {
@@ -46,12 +43,12 @@ export async function handleSyncPush(request: Request, env: Env, userId: string)
   }
 
   let progressApplied = 0;
-  for (const progress of chapterProgress) {
-    if (await upsertChapterProgressIfNewer(env, userId, progress)) progressApplied++;
+  for (const entry of progress) {
+    if (await upsertProgressIfNewer(env, userId, entry)) progressApplied++;
   }
 
   return jsonResponse({
-    applied: { comics: comicsApplied, chapterProgress: progressApplied },
+    applied: { comics: comicsApplied, progress: progressApplied },
     serverTime: Date.now(),
   });
 }

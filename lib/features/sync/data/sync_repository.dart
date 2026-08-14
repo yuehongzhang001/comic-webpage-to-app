@@ -31,8 +31,8 @@ class SyncRepository {
       final pulledComics = (pullResponse.data['comics'] as List)
           .map((e) => ComicSyncDto.fromJson(e as Map<String, dynamic>))
           .toList();
-      final pulledProgress = (pullResponse.data['chapterProgress'] as List)
-          .map((e) => ChapterProgressSyncDto.fromJson(e as Map<String, dynamic>))
+      final pulledProgress = (pullResponse.data['progress'] as List)
+          .map((e) => ProgressSyncDto.fromJson(e as Map<String, dynamic>))
           .toList();
 
       await _db.transaction(() async {
@@ -48,7 +48,7 @@ class SyncRepository {
       final pushProgress = await _buildProgressPushPayload();
       final pushResponse = await _dio.post('/sync/push', data: {
         'comics': pushComics.map((e) => e.toJson()).toList(),
-        'chapterProgress': pushProgress.map((e) => e.toJson()).toList(),
+        'progress': pushProgress.map((e) => e.toJson()).toList(),
       });
 
       final serverTime = pushResponse.data['serverTime'] as int;
@@ -59,7 +59,7 @@ class SyncRepository {
         pulledComics: pulledComics.length,
         pulledProgress: pulledProgress.length,
         pushedComics: applied['comics'] as int,
-        pushedProgress: applied['chapterProgress'] as int,
+        pushedProgress: applied['progress'] as int,
         syncedAt: DateTime.fromMillisecondsSinceEpoch(serverTime),
       );
     } on DioException catch (e) {
@@ -88,16 +88,6 @@ class SyncRepository {
 
     if (!remoteUpdatedAt.isAfter(local.updatedAt)) return; // local is newer or equal: keep it
 
-    String? lastReadChapterId = local.lastReadChapterId;
-    if (dto.lastReadChapterSourceUrl != null) {
-      final chapter = await _db.findChapterByNaturalKey(
-        dto.sourceId,
-        dto.sourceUrl,
-        dto.lastReadChapterSourceUrl!,
-      );
-      if (chapter != null) lastReadChapterId = chapter.id;
-    }
-
     await _db.upsertComic(Comic(
       id: local.id,
       title: dto.title,
@@ -105,26 +95,28 @@ class SyncRepository {
       sourceId: local.sourceId,
       coverUrl: dto.coverUrl,
       isArchived: dto.isArchived,
-      lastReadChapterId: lastReadChapterId,
       createdAt: local.createdAt,
       updatedAt: remoteUpdatedAt,
     ));
   }
 
-  Future<void> _applyPulledProgress(ChapterProgressSyncDto dto) async {
-    final remoteUpdatedAt = DateTime.fromMillisecondsSinceEpoch(dto.updatedAtMillis);
+  Future<void> _applyPulledProgress(ProgressSyncDto dto) async {
+    final remoteUpdatedAt =
+        DateTime.fromMillisecondsSinceEpoch(dto.updatedAtMillis);
     final localChapter = await _db.findChapterByNaturalKey(
       dto.comicSourceId,
       dto.comicSourceUrl,
       dto.chapterSourceUrl,
     );
 
+    // The chapter list hasn't been scraped on this device yet, so there's no
+    // local chapter to point the progress at. Stage it; `mergeChapters` picks
+    // it up once the chapter appears.
     if (localChapter == null) {
-      await _db.upsertPendingChapterProgress(
+      await _db.upsertPendingReadingProgress(
         comicSourceId: dto.comicSourceId,
         comicSourceUrl: dto.comicSourceUrl,
         chapterSourceUrl: dto.chapterSourceUrl,
-        isRead: dto.isRead,
         lastImageIndex: dto.lastImageIndex,
         lastScrollOffset: dto.lastScrollOffset,
         updatedAt: remoteUpdatedAt,
@@ -132,11 +124,12 @@ class SyncRepository {
       return;
     }
 
-    if (!remoteUpdatedAt.isAfter(localChapter.updatedAt)) return;
+    final local = await _db.getProgress(localChapter.comicId);
+    if (local != null && !remoteUpdatedAt.isAfter(local.updatedAt)) return;
 
-    await _db.applyRemoteChapterProgress(
+    await _db.saveProgress(
+      localChapter.comicId,
       localChapter.id,
-      isRead: dto.isRead,
       lastImageIndex: dto.lastImageIndex,
       lastScrollOffset: dto.lastScrollOffset,
       updatedAt: remoteUpdatedAt,
@@ -147,36 +140,29 @@ class SyncRepository {
     final comics = await _db.getAllComicsForSync();
     final dtos = <ComicSyncDto>[];
     for (final comic in comics) {
-      String? lastReadChapterSourceUrl;
-      if (comic.lastReadChapterId != null) {
-        final chapter = await _db.getChapter(comic.lastReadChapterId!);
-        lastReadChapterSourceUrl = chapter?.sourceUrl;
-      }
       dtos.add(ComicSyncDto(
         sourceId: comic.sourceId,
         sourceUrl: comic.sourceUrl,
         title: comic.title,
         coverUrl: comic.coverUrl,
         isArchived: comic.isArchived,
-        lastReadChapterSourceUrl: lastReadChapterSourceUrl,
         updatedAtMillis: comic.updatedAt.millisecondsSinceEpoch,
       ));
     }
     return dtos;
   }
 
-  Future<List<ChapterProgressSyncDto>> _buildProgressPushPayload() async {
-    final rows = await _db.getAllChapterProgressForSync();
+  Future<List<ProgressSyncDto>> _buildProgressPushPayload() async {
+    final rows = await _db.getAllProgressForSync();
     return [
       for (final row in rows)
-        ChapterProgressSyncDto(
+        ProgressSyncDto(
           comicSourceId: row.comicSourceId,
           comicSourceUrl: row.comicSourceUrl,
-          chapterSourceUrl: row.chapter.sourceUrl,
-          isRead: row.chapter.isRead,
-          lastImageIndex: row.chapter.lastImageIndex,
-          lastScrollOffset: row.chapter.lastScrollOffset,
-          updatedAtMillis: row.chapter.updatedAt.millisecondsSinceEpoch,
+          chapterSourceUrl: row.chapterSourceUrl,
+          lastImageIndex: row.lastImageIndex,
+          lastScrollOffset: row.lastScrollOffset,
+          updatedAtMillis: row.updatedAt.millisecondsSinceEpoch,
         ),
     ];
   }

@@ -5,6 +5,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../domain/chapter.dart';
 import '../../../domain/chapter_parse_status.dart';
 import '../../../domain/comic.dart';
+import '../../../domain/comic_progress.dart';
 import '../../../sources/models/parsed_comic.dart';
 import '../../../sources/source_registry.dart';
 
@@ -68,9 +69,6 @@ class ComicRepository {
           sourceUrl: c.url,
           chapterOrder: c.order,
           parseStatus: ChapterParseStatus.notParsed,
-          isRead: false,
-          lastImageIndex: 0,
-          lastScrollOffset: 0,
           updatedAt: DateTime.now(),
         ),
     ];
@@ -88,7 +86,7 @@ class ComicRepository {
 
   /// Refreshes the chapter directory: re-fetches the list and merges in only
   /// the chapters that aren't already stored (matched by source URL), never
-  /// touching existing chapters' read progress.
+  /// touching existing chapters or the comic's reading progress.
   Future<void> refreshChapters(Comic comic) async {
     final source = _registry.findSource(comic.sourceUrl);
     if (source == null) throw const UnsupportedSourceException();
@@ -103,9 +101,6 @@ class ComicRepository {
           sourceUrl: c.url,
           chapterOrder: c.order,
           parseStatus: ChapterParseStatus.notParsed,
-          isRead: false,
-          lastImageIndex: 0,
-          lastScrollOffset: 0,
           updatedAt: DateTime.now(),
         ),
     ];
@@ -118,23 +113,30 @@ class ComicRepository {
     await _db.upsertComic(comic.copyWith(updatedAt: DateTime.now()));
   }
 
-  Future<void> markLastRead(String comicId, String chapterId) =>
-      _db.setLastReadChapter(comicId, chapterId);
-
   Future<void> setArchived(String comicId, bool archived) =>
       _db.setArchived(comicId, archived);
 
+  // ---- Reading progress (one record per comic) ----
+
+  Future<ComicProgress?> getProgress(String comicId) =>
+      _db.getProgress(comicId);
+
+  Stream<ComicProgress?> watchProgress(String comicId) =>
+      _db.watchProgress(comicId);
+
+  /// Records where [comicId] is being read. Replaces the comic's single
+  /// progress record, so the chapter left behind keeps no position.
   Future<void> saveProgress(
+    String comicId,
     String chapterId, {
     required int lastImageIndex,
     required double lastScrollOffset,
-    bool? isRead,
   }) {
-    return _db.updateChapterProgress(
+    return _db.saveProgress(
+      comicId,
       chapterId,
       lastImageIndex: lastImageIndex,
       lastScrollOffset: lastScrollOffset,
-      isRead: isRead,
     );
   }
 }

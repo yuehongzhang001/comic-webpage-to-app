@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/presentation/login_page.dart';
@@ -9,8 +10,19 @@ import 'features/library/presentation/library_page.dart';
 import 'features/reader/presentation/chapter_reader_page.dart';
 import 'features/sync/presentation/sync_page.dart';
 
+/// Lets a page tell whether it's on top or buried under a pushed route.
+///
+/// Pages here watch the database directly, and those streams keep firing while
+/// the page is covered — the reader writes read-progress to `chapters` every
+/// time the user crosses a page boundary, which would rebuild the chapter list
+/// on the detail page underneath it, inside the reader's frame budget, for a
+/// page nobody can see. [RouteAware.didPushNext]/[RouteAware.didPopNext] are
+/// what let a page hold those updates until it's visible again.
+final routeObserver = RouteObserver<ModalRoute<void>>();
+
 final appRouter = GoRouter(
   initialLocation: '/',
+  observers: [routeObserver],
   routes: [
     GoRoute(
       path: '/',

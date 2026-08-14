@@ -8,7 +8,6 @@ class ComicSyncDto {
     required this.title,
     required this.coverUrl,
     required this.isArchived,
-    required this.lastReadChapterSourceUrl,
     required this.updatedAtMillis,
   });
 
@@ -18,7 +17,6 @@ class ComicSyncDto {
         title: json['title'] as String,
         coverUrl: json['coverUrl'] as String?,
         isArchived: json['isArchived'] as bool,
-        lastReadChapterSourceUrl: json['lastReadChapterSourceUrl'] as String?,
         updatedAtMillis: json['updatedAt'] as int,
       );
 
@@ -27,7 +25,6 @@ class ComicSyncDto {
   final String title;
   final String? coverUrl;
   final bool isArchived;
-  final String? lastReadChapterSourceUrl;
   final int updatedAtMillis;
 
   Map<String, dynamic> toJson() => {
@@ -36,28 +33,28 @@ class ComicSyncDto {
         'title': title,
         'coverUrl': coverUrl,
         'isArchived': isArchived,
-        'lastReadChapterSourceUrl': lastReadChapterSourceUrl,
         'updatedAt': updatedAtMillis,
       };
 }
 
-class ChapterProgressSyncDto {
-  const ChapterProgressSyncDto({
+/// One record per comic — which chapter it was left on and how far into it.
+/// [chapterSourceUrl] identifies the chapter, since local ids aren't stable
+/// across devices.
+class ProgressSyncDto {
+  const ProgressSyncDto({
     required this.comicSourceId,
     required this.comicSourceUrl,
     required this.chapterSourceUrl,
-    required this.isRead,
     required this.lastImageIndex,
     required this.lastScrollOffset,
     required this.updatedAtMillis,
   });
 
-  factory ChapterProgressSyncDto.fromJson(Map<String, dynamic> json) =>
-      ChapterProgressSyncDto(
+  factory ProgressSyncDto.fromJson(Map<String, dynamic> json) =>
+      ProgressSyncDto(
         comicSourceId: json['comicSourceId'] as String,
         comicSourceUrl: json['comicSourceUrl'] as String,
         chapterSourceUrl: json['chapterSourceUrl'] as String,
-        isRead: json['isRead'] as bool,
         lastImageIndex: json['lastImageIndex'] as int,
         lastScrollOffset: (json['lastScrollOffset'] as num).toDouble(),
         updatedAtMillis: json['updatedAt'] as int,
@@ -66,7 +63,6 @@ class ChapterProgressSyncDto {
   final String comicSourceId;
   final String comicSourceUrl;
   final String chapterSourceUrl;
-  final bool isRead;
   final int lastImageIndex;
   final double lastScrollOffset;
   final int updatedAtMillis;
@@ -75,7 +71,6 @@ class ChapterProgressSyncDto {
         'comicSourceId': comicSourceId,
         'comicSourceUrl': comicSourceUrl,
         'chapterSourceUrl': chapterSourceUrl,
-        'isRead': isRead,
         'lastImageIndex': lastImageIndex,
         'lastScrollOffset': lastScrollOffset,
         'updatedAt': updatedAtMillis,

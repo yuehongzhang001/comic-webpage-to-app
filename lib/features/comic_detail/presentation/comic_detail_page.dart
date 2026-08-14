@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
+import '../../../app_router.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../domain/chapter.dart';
 import '../../../domain/chapter_parse_status.dart';
 import '../../../domain/comic.dart';
+import '../../../domain/comic_progress.dart';
 import '../../../providers.dart';
 
 class ComicDetailPage extends ConsumerStatefulWidget {
@@ -20,7 +22,8 @@ class ComicDetailPage extends ConsumerStatefulWidget {
   ConsumerState<ComicDetailPage> createState() => _ComicDetailPageState();
 }
 
-class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
+class _ComicDetailPageState extends ConsumerState<ComicDetailPage>
+    with RouteAware {
   Comic? _comic;
   List<Chapter> _chapters = [];
   bool _loading = true;
@@ -29,8 +32,19 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
   bool _deleting = false;
   StreamSubscription<Comic?>? _comicSub;
   StreamSubscription<List<Chapter>>? _chaptersSub;
+  ComicProgress? _progress;
+  StreamSubscription<ComicProgress?>? _progressSub;
   final _itemScrollController = ItemScrollController();
   bool _didAutoScroll = false;
+
+  /// False while another route (the reader) is on top of this one. The
+  /// database streams keep delivering, but repainting for them would be pure
+  /// waste — see [_applyOrDefer].
+  bool _visible = true;
+
+  /// Set when an update arrived while covered, so the page catches up in one
+  /// rebuild on the way back instead of not at all.
+  bool _missedUpdate = false;
 
   @override
   void initState() {
@@ -42,21 +56,57 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
     // so a reload triggered by that Future would race the write.
     _comicSub = repo.watchComic(widget.comicId).listen((comic) {
       if (!mounted) return;
-      setState(() {
-        _comic = comic;
-        _loading = false;
-      });
+      _comic = comic;
+      _loading = false;
+      _applyOrDefer();
     });
     _chaptersSub = repo.watchChapters(widget.comicId).listen((chapters) {
       if (!mounted) return;
-      setState(() => _chapters = chapters);
+      _chapters = chapters;
+      _applyOrDefer();
+    });
+    _progressSub = repo.watchProgress(widget.comicId).listen((progress) {
+      if (!mounted) return;
+      _progress = progress;
+      _applyOrDefer();
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of<void>(context);
+    if (route != null) routeObserver.subscribe(this, route);
+  }
+
+  /// Repaints for a stream update, or notes it for later if this page is
+  /// currently buried under the reader. The state fields are already updated
+  /// either way, so a deferred update loses nothing but the frame.
+  void _applyOrDefer() {
+    if (!_visible) {
+      _missedUpdate = true;
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
+  void didPushNext() => _visible = false;
+
+  @override
+  void didPopNext() {
+    _visible = true;
+    if (!_missedUpdate) return;
+    _missedUpdate = false;
+    setState(() {});
+  }
+
+  @override
   void dispose() {
+    routeObserver.unsubscribe(this);
     _comicSub?.cancel();
     _chaptersSub?.cancel();
+    _progressSub?.cancel();
     super.dispose();
   }
 
@@ -157,7 +207,7 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
       return const Scaffold(body: Center(child: Text('漫画不存在')));
     }
 
-    _maybeAutoScrollToLastRead(comic);
+    _maybeAutoScrollToLastRead();
 
     return Scaffold(
       appBar: AppBar(
@@ -210,7 +260,7 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
                 return ListTile(
                   title: Text(chapter.title),
                   subtitle: Text(_statusLabel(chapter)),
-                  trailing: chapter.id == comic.lastReadChapterId
+                  trailing: chapter.id == _progress?.chapterId
                       ? const Icon(Icons.bookmark, color: Colors.blue, size: 18)
                       : null,
                   onTap: () => context.push(
@@ -222,13 +272,13 @@ class _ComicDetailPageState extends ConsumerState<ComicDetailPage> {
     );
   }
 
-  /// Scrolls the chapter list to the last-read chapter once, the first time
-  /// both the comic and its chapters have loaded. Runs from `build` (guarded
-  /// by `_didAutoScroll`) rather than the stream listeners, since either
-  /// stream can emit first and this only needs to fire once both are ready.
-  void _maybeAutoScrollToLastRead(Comic comic) {
+  /// Scrolls the chapter list to the comic's current chapter once, the first
+  /// time both the progress and the chapters have loaded. Runs from `build`
+  /// (guarded by `_didAutoScroll`) rather than the stream listeners, since
+  /// either stream can emit first and this only needs to fire once.
+  void _maybeAutoScrollToLastRead() {
     if (_didAutoScroll || _chapters.isEmpty) return;
-    final lastReadId = comic.lastReadChapterId;
+    final lastReadId = _progress?.chapterId;
     if (lastReadId == null) return;
     final index = _chapters.indexWhere((c) => c.id == lastReadId);
     if (index < 0) return;
