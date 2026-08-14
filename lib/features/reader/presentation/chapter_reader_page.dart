@@ -19,17 +19,6 @@ import '../../../providers.dart';
 /// prefetch/evict cycle for a chapter they're not actually stopping on.
 const _settleDelay = Duration(seconds: 10);
 
-/// How long the scroll has to stay still before the reading position is
-/// written.
-///
-/// The write wakes anything watching the comic's progress (the detail page's
-/// bookmark, for one), so it must never land while the user is scrolling.
-/// Waiting for the scroll to end covers that; this delay on top coalesces a
-/// burst of short flings into one write. The position is also flushed on
-/// dispose and when the app is backgrounded, so the most a hard kill can cost
-/// is the last page turn.
-const _progressSaveDelay = Duration(seconds: 2);
-
 class ChapterReaderPage extends ConsumerStatefulWidget {
   const ChapterReaderPage({
     required this.comicId,
@@ -53,12 +42,23 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
   List<ComicImage> _images = [];
   bool _loading = true;
   String? _error;
-  Timer? _progressSaveTimer;
   Timer? _settleTimer;
 
-  /// Topmost visible page. Tracked on every scroll tick, but only written to
-  /// the database once the scroll goes quiet — see [_progressSaveDelay].
+  /// Topmost visible page. Tracked on every scroll tick, but never written
+  /// from there — the database is only touched when this page is about to stop
+  /// being visible. See [_saveProgressNow].
   int _topIndex = -1;
+
+  /// What the last write put in the database, so the several events that can
+  /// fire back to back (`inactive` then `paused`, `paused` then `dispose`)
+  /// collapse into one write.
+  String? _savedChapterId;
+  int _savedIndex = -1;
+
+  /// Set when this page has already handed the comic over to another chapter,
+  /// so [dispose] doesn't write a stale record on top of the new one.
+  bool _handedOff = false;
+
   Chapter? _nextChapter;
   late final ComicRepository _repo;
 
@@ -78,9 +78,8 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _itemPositionsListener.itemPositions.removeListener(_onScroll);
-    _progressSaveTimer?.cancel();
     _settleTimer?.cancel();
-    _saveProgressNow();
+    if (!_handedOff) _saveProgressNow();
     // Hand this chapter's decoded bitmaps back before the next chapter starts
     // filling the (global, ~100 MiB) image cache — otherwise they sit there as
     // LRU entries and squeeze out the pages the reader is actually looking at.
@@ -92,9 +91,26 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
     super.dispose();
   }
 
+  /// The reading position is written whenever the reader is about to stop
+  /// being visible, and only then — never on a timer while the user is
+  /// reading.
+  ///
+  /// All three states are worth saving on, not just [AppLifecycleState.paused]:
+  /// pulling down the notification shade, taking a call or opening Control
+  /// Centre stops at `inactive` and may never reach `paused` at all. Locking
+  /// the screen passes through `inactive` on its way to `paused`, so the two
+  /// fire back to back — [_saveProgress] drops the second one.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) _saveProgressNow();
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        _saveProgressNow();
+      case AppLifecycleState.resumed:
+      case AppLifecycleState.detached:
+        break;
+    }
   }
 
   Future<void> _open({bool forceReparse = false}) async {
@@ -177,22 +193,14 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
         .index;
   }
 
-  /// Keeps the progress write out of the scroll. The write wakes every page
-  /// watching the comic's progress, so landing one mid-scroll costs frames in
-  /// the middle of a fling; deferring it to the pause after is free.
-  bool _onScrollNotification(ScrollNotification notification) {
-    if (notification is ScrollStartNotification) {
-      _progressSaveTimer?.cancel();
-    } else if (notification is ScrollEndNotification) {
-      _progressSaveTimer?.cancel();
-      _progressSaveTimer = Timer(_progressSaveDelay, _saveProgressNow);
-    }
-    return false;
-  }
-
   void _goToNextChapter() {
     final next = _nextChapter;
     if (next == null) return;
+    // Write where this chapter was left, then stand down: the replacement page
+    // claims the comic as soon as it opens, and this page's dispose() runs
+    // after that — an unguarded save there would put the old chapter back.
+    _saveProgressNow();
+    _handedOff = true;
     context.pushReplacement('/comic/${widget.comicId}/reader/${next.id}');
   }
 
@@ -203,6 +211,9 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
   void _saveProgress(int index) {
     final chapter = _chapter;
     if (chapter == null) return;
+    if (chapter.id == _savedChapterId && index == _savedIndex) return;
+    _savedChapterId = chapter.id;
+    _savedIndex = index;
     _repo.saveProgress(
       widget.comicId,
       chapter.id,
@@ -263,16 +274,13 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
       );
     }
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScrollNotification,
-      child: ScrollablePositionedList.builder(
-        itemCount: _images.length,
-        itemScrollController: _itemScrollController,
-        itemPositionsListener: _itemPositionsListener,
-        itemBuilder: (context, index) => _ReaderImage(
-          image: _images[index],
-          pageNumber: index + 1,
-        ),
+    return ScrollablePositionedList.builder(
+      itemCount: _images.length,
+      itemScrollController: _itemScrollController,
+      itemPositionsListener: _itemPositionsListener,
+      itemBuilder: (context, index) => _ReaderImage(
+        image: _images[index],
+        pageNumber: index + 1,
       ),
     );
   }
