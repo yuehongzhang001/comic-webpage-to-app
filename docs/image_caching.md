@@ -2,14 +2,17 @@
 
 本文档梳理 `webtoapp` 中漫画图片的缓存机制：数据从哪里来、缓存在哪、什么时候写入、什么时候清空。
 
-## 两层缓存
+## 三层缓存
 
-图片其实有**两层**独立的存储，容易混淆，先分清楚：
+图片其实有**三层**独立的存储，容易混淆，先分清楚：
 
 | 层 | 存的是什么 | 存在哪 | 由谁管理 |
 |---|---|---|---|
 | **元数据层**（DB） | 每张图片的 `url` / `referer` / `headers` / 排序 | SQLite（`ComicImages` 表，`app_database.dart`） | `AppDatabase` |
 | **字节层**（磁盘文件缓存） | 图片本体的二进制数据 | 本地磁盘（`flutter_cache_manager` 的默认缓存目录） | `CacheManager`（`DefaultCacheManager()`） |
+| **位图层**（内存） | **解码后**的 RGBA 位图 | 进程内存 | Flutter 全局 `PaintingBinding.instance.imageCache` |
+
+前两层管的是"要不要重新联网下载"，第三层管的是**滚动流不流畅**——字节全在磁盘上，位图层照样会卡。见下面「位图层」一节。
 
 关键点：`ChapterImageRepository` 用的 `CacheManager` 和页面上 `CachedNetworkImage` 组件用的是**同一个默认缓存实例**，都以图片 `url` 作为 key。所以：
 
@@ -29,6 +32,19 @@ flowchart LR
     CNI["CachedNetworkImage<br/>(阅读页渲染)"] -- "按 url 读取/下载" --> CM
     CI -- "提供 url 列表" --> CNI
 ```
+
+## 位图层：解码宽度与内存淘汰
+
+Flutter 的 `imageCache` 是**全局单例**，默认上限 1000 张 / 100 MiB（`image_cache.dart`），key 是 `ImageProvider`。它和上面两层完全独立：磁盘缓存清得再干净，也不影响这里；反过来，图片字节早就下好了，位图层照样能卡。
+
+两个约束由 [`reader_image_cache.dart`](../lib/core/images/reader_image_cache.dart) 统一管理：
+
+- **按屏幕宽度解码**。漫画原图常见 1500×2000，全分辨率解码后单张约 12 MB，100 MiB 只装得下 8 张，一章 30 页滚动时就会不停淘汰 + 重解码。阅读页用 `BoxFit.fitWidth` 排版，比屏幕宽的像素纯属浪费，所以传 `memCacheWidth = 屏宽 × devicePixelRatio`。
+- **换章时显式淘汰**。`ChapterReaderPage.dispose()` 把本章所有图片逐出 `imageCache`；`_evictChapterImages()` 在清磁盘字节的同时也清内存位图。否则上一章的位图会以 LRU 条目的形式继续占着那 100 MiB，把当前章正在看的页面挤出去。
+
+⚠️ **两条路径必须用同一个 key**：`memCacheWidth` 会把 provider 包一层 `ResizeImage`（在 `octo_image` 里做的），`imageCache` 的 key 因此变了——直接调 `CachedNetworkImage.evictFromCache(url)` **会静默地淘汰不到任何东西**。所以渲染和淘汰都走 `ReaderImageCache`，由它保证 key 一致（并记录用过的每个解码宽度，屏幕旋转后老 key 也能清掉）。
+
+书架封面走的是同一个 `imageCache`，但数量少、尺寸小，未做特殊处理。
 
 ## 打开章节时：加载图片
 
@@ -67,9 +83,10 @@ sequenceDiagram
     Timer-->>Repo: 10s 后触发 onChapterSettled(comic, chapter)
     Repo->>DB: getChapters(comicId)
     DB-->>Repo: 按 chapterOrder 排序的章节列表
-    loop 当前章节之前的每一章
+    loop 往前最多 10 章（_evictLookbackChapters）
         Repo->>DB: getChapterImages(chapterId)
         Repo->>Cache: removeFile(url) 逐张淘汰字节缓存
+        Repo->>Repo: ReaderImageCache.evictUrl(url) 清内存位图
     end
     alt 存在下一章
         Repo->>Repo: loadImages(下一章) 解析/写 DB
@@ -78,6 +95,8 @@ sequenceDiagram
 ```
 
 效果：磁盘上任意时刻大致只保留 **"当前章 + 下一章"** 的图片字节，更早章节的字节被清空（但 DB 里的图片 URL 记录、章节已读状态都保留，下次重新打开还能秒读记录、按需重新下载字节）。
+
+淘汰只往前扫 `_evictLookbackChapters`（10）章，不是扫到第一章：更早的章节在用户读过去的时候就已经淘汰过了，每次结算都全量重扫的话，读到第 300 章就要在主 isolate 上串行做 300 次查询加上千次 `removeFile`，而这恰好发生在用户正在滚动的时候。
 
 ## 手动清空：归档 / 删除漫画
 
@@ -112,6 +131,7 @@ flowchart TD
 | [`app_database.dart`](../lib/core/database/app_database.dart) | `ComicImages` 表的增删查（元数据层，不碰字节） |
 | [`chapter_reader_page.dart`](../lib/features/reader/presentation/chapter_reader_page.dart) | 触发加载（`_open`）与停留结算（10s 定时器 → `onChapterSettled`） |
 | [`comic_detail_page.dart`](../lib/features/comic_detail/presentation/comic_detail_page.dart) | 归档 / 删除的用户入口，调用 `evictComicImages` |
+| [`reader_image_cache.dart`](../lib/core/images/reader_image_cache.dart) | 位图层：解码宽度 + 内存淘汰，保证渲染/淘汰用同一个 `imageCache` key |
 
 ## 已知的边界情况（未覆盖的缓存）
 

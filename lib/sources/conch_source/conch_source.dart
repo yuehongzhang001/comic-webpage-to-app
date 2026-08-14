@@ -51,15 +51,16 @@ class ConchSource implements ComicSource {
     try {
       response = await _dio.get<String>(url);
     } on DioException catch (e) {
-      _log('[$context] request failed for $url: ${e.message}');
+      _log(() => '[$context] request failed for $url: ${e.message}');
       throw ComicPageRequestException(e.message ?? 'conch page request failed');
     }
     final body = response.data;
     if (body == null || body.isEmpty) {
-      _log('[$context] empty response body for $url');
+      _log(() => '[$context] empty response body for $url');
       throw const ComicPageRequestException('empty response body');
     }
-    _log('[$context] fetched $url (${body.length} chars)\n--- raw html start ---\n$body\n--- raw html end ---');
+    _log(() => '[$context] fetched $url (${body.length} chars)\n'
+        '--- raw html start ---\n$body\n--- raw html end ---');
     return html_parser.parse(body);
   }
 
@@ -67,8 +68,14 @@ class ConchSource implements ComicSource {
   /// the plain `flutter run` terminal — `developer.log` only surfaces in
   /// DevTools' Logging view. `debugPrint` also chunks long output itself,
   /// so long HTML dumps aren't silently truncated by adb logcat's line cap.
-  void _log(String message) {
-    debugPrint('[ConchSource] $message');
+  ///
+  /// Debug builds only, and the message is built lazily. These dumps include
+  /// whole HTML pages, and `debugPrint` throttles by queueing the remainder
+  /// onto later frames via timers on the UI isolate — so left unguarded they
+  /// cost main-isolate time in profile builds too, for output nobody reads.
+  void _log(String Function() message) {
+    if (!kDebugMode) return;
+    debugPrint('[ConchSource] ${message()}');
   }
 
   @override
@@ -188,7 +195,7 @@ class ConchSource implements ComicSource {
     final document = await _fetchDocument(chapterUrl, 'parseChapterImages');
 
     final imgs = _extractImageElements(document);
-    _log(
+    _log(() =>
       'parseChapterImages: ${imgs.length} <img> candidate(s) after selector/heuristic + '
       'content-keyword filtering:\n${imgs.map((img) => '  <img ${img.attributes}>').join('\n')}',
     );
@@ -207,7 +214,7 @@ class ConchSource implements ComicSource {
     final result = [
       for (final img in withOrder) ParsedImage(url: img.url, order: img.order),
     ];
-    _log(
+    _log(() =>
       'parseChapterImages: resolved ${result.length} image(s):\n'
       '${result.map((p) => '  order=${p.order} url=${p.url}').join('\n')}',
     );
@@ -217,8 +224,9 @@ class ConchSource implements ComicSource {
   List<Element> _extractImageElements(Document document) {
     final known = document.querySelectorAll(ConchConstants.knownImageSelector);
     if (known.isNotEmpty) {
-      _log('parseChapterImages: matched known selector "${ConchConstants.knownImageSelector}"'
-          ' (${known.length} elements)');
+      _log(() =>
+          'parseChapterImages: matched known selector '
+          '"\${ConchConstants.knownImageSelector}" (\${known.length} elements)');
       return known;
     }
 
@@ -226,7 +234,7 @@ class ConchSource implements ComicSource {
     // order. Keep whichever resolve to a real (non-decoration) URL.
     final all = document.querySelectorAll('img');
     final heuristic = all.where((img) => _imageUrlOf(img) != null).toList();
-    _log(
+    _log(() =>
       'parseChapterImages: known selector "${ConchConstants.knownImageSelector}" matched nothing, '
       'falling back to heuristic — ${all.length} <img> total, ${heuristic.length} kept after filtering',
     );
