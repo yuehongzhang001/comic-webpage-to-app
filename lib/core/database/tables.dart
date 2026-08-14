@@ -7,7 +7,6 @@ class Comics extends Table {
   TextColumn get sourceUrl => text()();
   TextColumn get sourceId => text()();
   TextColumn get coverUrl => text().nullable()();
-  TextColumn get lastReadChapterId => text().nullable()();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -31,9 +30,6 @@ class Chapters extends Table {
   IntColumn get chapterOrder => integer()();
   TextColumn get parseStatus =>
       text().withDefault(const Constant('notParsed'))();
-  BoolColumn get isRead => boolean().withDefault(const Constant(false))();
-  IntColumn get lastImageIndex => integer().withDefault(const Constant(0))();
-  RealColumn get lastScrollOffset => real().withDefault(const Constant(0))();
   DateTimeColumn get parsedAt => dateTime().nullable()();
   DateTimeColumn get updatedAt =>
       dateTime().withDefault(currentDateAndTime)();
@@ -47,21 +43,40 @@ class Chapters extends Table {
       ];
 }
 
-/// Reading progress pulled from the sync backend for a chapter that hasn't
-/// been scraped on this device yet. Consumed and deleted by `mergeChapters`
-/// once a matching `Chapter` row is created locally.
-@DataClassName('PendingChapterProgressRow')
-class PendingChapterProgress extends Table {
-  TextColumn get comicSourceId => text()();
-  TextColumn get comicSourceUrl => text()();
-  TextColumn get chapterSourceUrl => text()();
-  BoolColumn get isRead => boolean().withDefault(const Constant(false))();
+/// Where a comic is being read: which chapter, and how far into it.
+///
+/// One row per comic, not per chapter — a comic only ever needs a single
+/// resume point, and keeping one per chapter meant every page turn wrote a
+/// row that nothing would ever read again.
+@DataClassName('ReadingProgressRow')
+class ReadingProgress extends Table {
+  TextColumn get comicId =>
+      text().references(Comics, #id, onDelete: KeyAction.cascade)();
+  TextColumn get chapterId =>
+      text().references(Chapters, #id, onDelete: KeyAction.cascade)();
   IntColumn get lastImageIndex => integer().withDefault(const Constant(0))();
   RealColumn get lastScrollOffset => real().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
 
   @override
-  Set<Column> get primaryKey => {comicSourceId, comicSourceUrl, chapterSourceUrl};
+  Set<Column> get primaryKey => {comicId};
+}
+
+/// Progress pulled from the server for a comic whose chapter list hasn't been
+/// scraped on this device yet, so there's no local chapter to point at. Keyed
+/// by natural identity and materialised into [ReadingProgress] once the named
+/// chapter shows up.
+@DataClassName('PendingReadingProgressRow')
+class PendingReadingProgress extends Table {
+  TextColumn get comicSourceId => text()();
+  TextColumn get comicSourceUrl => text()();
+  TextColumn get chapterSourceUrl => text()();
+  IntColumn get lastImageIndex => integer().withDefault(const Constant(0))();
+  RealColumn get lastScrollOffset => real().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {comicSourceId, comicSourceUrl};
 }
 
 @DataClassName('ComicImageRow')

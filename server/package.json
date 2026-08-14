@@ -6,8 +6,12 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "db:migrate:local": "wrangler d1 execute webtoapp-sync-db --local --file=./schema.sql",
-    "db:migrate:remote": "wrangler d1 execute webtoapp-sync-db --remote --file=./schema.sql"
+    "db:migrate:local": "node scripts/d1-exec.mjs ./schema.sql --local",
+    "db:migrate:remote": "node scripts/d1-exec.mjs ./schema.sql --remote",
+    "db:drop:local": "node scripts/d1-exec.mjs ./drop_sync_tables.sql --local",
+    "db:drop:remote": "node scripts/d1-exec.mjs ./drop_sync_tables.sql --remote",
+    "db:reset:local": "npm run db:drop:local && npm run db:migrate:local",
+    "db:reset:remote": "npm run db:drop:remote && npm run db:migrate:remote"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

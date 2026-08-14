@@ -59,18 +59,6 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastReadChapterIdMeta = const VerificationMeta(
-    'lastReadChapterId',
-  );
-  @override
-  late final GeneratedColumn<String> lastReadChapterId =
-      GeneratedColumn<String>(
-        'last_read_chapter_id',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
   static const VerificationMeta _isArchivedMeta = const VerificationMeta(
     'isArchived',
   );
@@ -115,7 +103,6 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
     sourceUrl,
     sourceId,
     coverUrl,
-    lastReadChapterId,
     isArchived,
     createdAt,
     updatedAt,
@@ -165,15 +152,6 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
       context.handle(
         _coverUrlMeta,
         coverUrl.isAcceptableOrUnknown(data['cover_url']!, _coverUrlMeta),
-      );
-    }
-    if (data.containsKey('last_read_chapter_id')) {
-      context.handle(
-        _lastReadChapterIdMeta,
-        lastReadChapterId.isAcceptableOrUnknown(
-          data['last_read_chapter_id']!,
-          _lastReadChapterIdMeta,
-        ),
       );
     }
     if (data.containsKey('is_archived')) {
@@ -231,10 +209,6 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
         DriftSqlType.string,
         data['${effectivePrefix}cover_url'],
       ),
-      lastReadChapterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}last_read_chapter_id'],
-      ),
       isArchived: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
@@ -262,7 +236,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
   final String sourceUrl;
   final String sourceId;
   final String? coverUrl;
-  final String? lastReadChapterId;
   final bool isArchived;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -272,7 +245,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     required this.sourceUrl,
     required this.sourceId,
     this.coverUrl,
-    this.lastReadChapterId,
     required this.isArchived,
     required this.createdAt,
     required this.updatedAt,
@@ -286,9 +258,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     map['source_id'] = Variable<String>(sourceId);
     if (!nullToAbsent || coverUrl != null) {
       map['cover_url'] = Variable<String>(coverUrl);
-    }
-    if (!nullToAbsent || lastReadChapterId != null) {
-      map['last_read_chapter_id'] = Variable<String>(lastReadChapterId);
     }
     map['is_archived'] = Variable<bool>(isArchived);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -305,9 +274,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
       coverUrl: coverUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(coverUrl),
-      lastReadChapterId: lastReadChapterId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastReadChapterId),
       isArchived: Value(isArchived),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -325,9 +291,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
       sourceUrl: serializer.fromJson<String>(json['sourceUrl']),
       sourceId: serializer.fromJson<String>(json['sourceId']),
       coverUrl: serializer.fromJson<String?>(json['coverUrl']),
-      lastReadChapterId: serializer.fromJson<String?>(
-        json['lastReadChapterId'],
-      ),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -342,7 +305,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
       'sourceUrl': serializer.toJson<String>(sourceUrl),
       'sourceId': serializer.toJson<String>(sourceId),
       'coverUrl': serializer.toJson<String?>(coverUrl),
-      'lastReadChapterId': serializer.toJson<String?>(lastReadChapterId),
       'isArchived': serializer.toJson<bool>(isArchived),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -355,7 +317,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     String? sourceUrl,
     String? sourceId,
     Value<String?> coverUrl = const Value.absent(),
-    Value<String?> lastReadChapterId = const Value.absent(),
     bool? isArchived,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -365,9 +326,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     sourceUrl: sourceUrl ?? this.sourceUrl,
     sourceId: sourceId ?? this.sourceId,
     coverUrl: coverUrl.present ? coverUrl.value : this.coverUrl,
-    lastReadChapterId: lastReadChapterId.present
-        ? lastReadChapterId.value
-        : this.lastReadChapterId,
     isArchived: isArchived ?? this.isArchived,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -379,9 +337,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
       sourceUrl: data.sourceUrl.present ? data.sourceUrl.value : this.sourceUrl,
       sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
       coverUrl: data.coverUrl.present ? data.coverUrl.value : this.coverUrl,
-      lastReadChapterId: data.lastReadChapterId.present
-          ? data.lastReadChapterId.value
-          : this.lastReadChapterId,
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
@@ -398,7 +353,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
           ..write('sourceUrl: $sourceUrl, ')
           ..write('sourceId: $sourceId, ')
           ..write('coverUrl: $coverUrl, ')
-          ..write('lastReadChapterId: $lastReadChapterId, ')
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -413,7 +367,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     sourceUrl,
     sourceId,
     coverUrl,
-    lastReadChapterId,
     isArchived,
     createdAt,
     updatedAt,
@@ -427,7 +380,6 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
           other.sourceUrl == this.sourceUrl &&
           other.sourceId == this.sourceId &&
           other.coverUrl == this.coverUrl &&
-          other.lastReadChapterId == this.lastReadChapterId &&
           other.isArchived == this.isArchived &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -439,7 +391,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
   final Value<String> sourceUrl;
   final Value<String> sourceId;
   final Value<String?> coverUrl;
-  final Value<String?> lastReadChapterId;
   final Value<bool> isArchived;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -450,7 +401,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
     this.sourceUrl = const Value.absent(),
     this.sourceId = const Value.absent(),
     this.coverUrl = const Value.absent(),
-    this.lastReadChapterId = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -462,7 +412,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
     required String sourceUrl,
     required String sourceId,
     this.coverUrl = const Value.absent(),
-    this.lastReadChapterId = const Value.absent(),
     this.isArchived = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -479,7 +428,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
     Expression<String>? sourceUrl,
     Expression<String>? sourceId,
     Expression<String>? coverUrl,
-    Expression<String>? lastReadChapterId,
     Expression<bool>? isArchived,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -491,7 +439,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
       if (sourceUrl != null) 'source_url': sourceUrl,
       if (sourceId != null) 'source_id': sourceId,
       if (coverUrl != null) 'cover_url': coverUrl,
-      if (lastReadChapterId != null) 'last_read_chapter_id': lastReadChapterId,
       if (isArchived != null) 'is_archived': isArchived,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -505,7 +452,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
     Value<String>? sourceUrl,
     Value<String>? sourceId,
     Value<String?>? coverUrl,
-    Value<String?>? lastReadChapterId,
     Value<bool>? isArchived,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -517,7 +463,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
       sourceUrl: sourceUrl ?? this.sourceUrl,
       sourceId: sourceId ?? this.sourceId,
       coverUrl: coverUrl ?? this.coverUrl,
-      lastReadChapterId: lastReadChapterId ?? this.lastReadChapterId,
       isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -543,9 +488,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
     if (coverUrl.present) {
       map['cover_url'] = Variable<String>(coverUrl.value);
     }
-    if (lastReadChapterId.present) {
-      map['last_read_chapter_id'] = Variable<String>(lastReadChapterId.value);
-    }
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
@@ -569,7 +511,6 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
           ..write('sourceUrl: $sourceUrl, ')
           ..write('sourceId: $sourceId, ')
           ..write('coverUrl: $coverUrl, ')
-          ..write('lastReadChapterId: $lastReadChapterId, ')
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -651,43 +592,6 @@ class $ChaptersTable extends Chapters
     requiredDuringInsert: false,
     defaultValue: const Constant('notParsed'),
   );
-  static const VerificationMeta _isReadMeta = const VerificationMeta('isRead');
-  @override
-  late final GeneratedColumn<bool> isRead = GeneratedColumn<bool>(
-    'is_read',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_read" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _lastImageIndexMeta = const VerificationMeta(
-    'lastImageIndex',
-  );
-  @override
-  late final GeneratedColumn<int> lastImageIndex = GeneratedColumn<int>(
-    'last_image_index',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _lastScrollOffsetMeta = const VerificationMeta(
-    'lastScrollOffset',
-  );
-  @override
-  late final GeneratedColumn<double> lastScrollOffset = GeneratedColumn<double>(
-    'last_scroll_offset',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
   static const VerificationMeta _parsedAtMeta = const VerificationMeta(
     'parsedAt',
   );
@@ -719,9 +623,6 @@ class $ChaptersTable extends Chapters
     sourceUrl,
     chapterOrder,
     parseStatus,
-    isRead,
-    lastImageIndex,
-    lastScrollOffset,
     parsedAt,
     updatedAt,
   ];
@@ -786,30 +687,6 @@ class $ChaptersTable extends Chapters
         ),
       );
     }
-    if (data.containsKey('is_read')) {
-      context.handle(
-        _isReadMeta,
-        isRead.isAcceptableOrUnknown(data['is_read']!, _isReadMeta),
-      );
-    }
-    if (data.containsKey('last_image_index')) {
-      context.handle(
-        _lastImageIndexMeta,
-        lastImageIndex.isAcceptableOrUnknown(
-          data['last_image_index']!,
-          _lastImageIndexMeta,
-        ),
-      );
-    }
-    if (data.containsKey('last_scroll_offset')) {
-      context.handle(
-        _lastScrollOffsetMeta,
-        lastScrollOffset.isAcceptableOrUnknown(
-          data['last_scroll_offset']!,
-          _lastScrollOffsetMeta,
-        ),
-      );
-    }
     if (data.containsKey('parsed_at')) {
       context.handle(
         _parsedAtMeta,
@@ -859,18 +736,6 @@ class $ChaptersTable extends Chapters
         DriftSqlType.string,
         data['${effectivePrefix}parse_status'],
       )!,
-      isRead: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_read'],
-      )!,
-      lastImageIndex: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_image_index'],
-      )!,
-      lastScrollOffset: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}last_scroll_offset'],
-      )!,
       parsedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}parsed_at'],
@@ -895,9 +760,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
   final String sourceUrl;
   final int chapterOrder;
   final String parseStatus;
-  final bool isRead;
-  final int lastImageIndex;
-  final double lastScrollOffset;
   final DateTime? parsedAt;
   final DateTime updatedAt;
   const ChapterRow({
@@ -907,9 +769,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     required this.sourceUrl,
     required this.chapterOrder,
     required this.parseStatus,
-    required this.isRead,
-    required this.lastImageIndex,
-    required this.lastScrollOffset,
     this.parsedAt,
     required this.updatedAt,
   });
@@ -922,9 +781,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     map['source_url'] = Variable<String>(sourceUrl);
     map['chapter_order'] = Variable<int>(chapterOrder);
     map['parse_status'] = Variable<String>(parseStatus);
-    map['is_read'] = Variable<bool>(isRead);
-    map['last_image_index'] = Variable<int>(lastImageIndex);
-    map['last_scroll_offset'] = Variable<double>(lastScrollOffset);
     if (!nullToAbsent || parsedAt != null) {
       map['parsed_at'] = Variable<DateTime>(parsedAt);
     }
@@ -940,9 +796,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       sourceUrl: Value(sourceUrl),
       chapterOrder: Value(chapterOrder),
       parseStatus: Value(parseStatus),
-      isRead: Value(isRead),
-      lastImageIndex: Value(lastImageIndex),
-      lastScrollOffset: Value(lastScrollOffset),
       parsedAt: parsedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(parsedAt),
@@ -962,9 +815,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       sourceUrl: serializer.fromJson<String>(json['sourceUrl']),
       chapterOrder: serializer.fromJson<int>(json['chapterOrder']),
       parseStatus: serializer.fromJson<String>(json['parseStatus']),
-      isRead: serializer.fromJson<bool>(json['isRead']),
-      lastImageIndex: serializer.fromJson<int>(json['lastImageIndex']),
-      lastScrollOffset: serializer.fromJson<double>(json['lastScrollOffset']),
       parsedAt: serializer.fromJson<DateTime?>(json['parsedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -979,9 +829,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       'sourceUrl': serializer.toJson<String>(sourceUrl),
       'chapterOrder': serializer.toJson<int>(chapterOrder),
       'parseStatus': serializer.toJson<String>(parseStatus),
-      'isRead': serializer.toJson<bool>(isRead),
-      'lastImageIndex': serializer.toJson<int>(lastImageIndex),
-      'lastScrollOffset': serializer.toJson<double>(lastScrollOffset),
       'parsedAt': serializer.toJson<DateTime?>(parsedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -994,9 +841,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     String? sourceUrl,
     int? chapterOrder,
     String? parseStatus,
-    bool? isRead,
-    int? lastImageIndex,
-    double? lastScrollOffset,
     Value<DateTime?> parsedAt = const Value.absent(),
     DateTime? updatedAt,
   }) => ChapterRow(
@@ -1006,9 +850,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     sourceUrl: sourceUrl ?? this.sourceUrl,
     chapterOrder: chapterOrder ?? this.chapterOrder,
     parseStatus: parseStatus ?? this.parseStatus,
-    isRead: isRead ?? this.isRead,
-    lastImageIndex: lastImageIndex ?? this.lastImageIndex,
-    lastScrollOffset: lastScrollOffset ?? this.lastScrollOffset,
     parsedAt: parsedAt.present ? parsedAt.value : this.parsedAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1024,13 +865,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       parseStatus: data.parseStatus.present
           ? data.parseStatus.value
           : this.parseStatus,
-      isRead: data.isRead.present ? data.isRead.value : this.isRead,
-      lastImageIndex: data.lastImageIndex.present
-          ? data.lastImageIndex.value
-          : this.lastImageIndex,
-      lastScrollOffset: data.lastScrollOffset.present
-          ? data.lastScrollOffset.value
-          : this.lastScrollOffset,
       parsedAt: data.parsedAt.present ? data.parsedAt.value : this.parsedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1045,9 +879,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
           ..write('sourceUrl: $sourceUrl, ')
           ..write('chapterOrder: $chapterOrder, ')
           ..write('parseStatus: $parseStatus, ')
-          ..write('isRead: $isRead, ')
-          ..write('lastImageIndex: $lastImageIndex, ')
-          ..write('lastScrollOffset: $lastScrollOffset, ')
           ..write('parsedAt: $parsedAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1062,9 +893,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     sourceUrl,
     chapterOrder,
     parseStatus,
-    isRead,
-    lastImageIndex,
-    lastScrollOffset,
     parsedAt,
     updatedAt,
   );
@@ -1078,9 +906,6 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
           other.sourceUrl == this.sourceUrl &&
           other.chapterOrder == this.chapterOrder &&
           other.parseStatus == this.parseStatus &&
-          other.isRead == this.isRead &&
-          other.lastImageIndex == this.lastImageIndex &&
-          other.lastScrollOffset == this.lastScrollOffset &&
           other.parsedAt == this.parsedAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1092,9 +917,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
   final Value<String> sourceUrl;
   final Value<int> chapterOrder;
   final Value<String> parseStatus;
-  final Value<bool> isRead;
-  final Value<int> lastImageIndex;
-  final Value<double> lastScrollOffset;
   final Value<DateTime?> parsedAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1105,9 +927,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
     this.sourceUrl = const Value.absent(),
     this.chapterOrder = const Value.absent(),
     this.parseStatus = const Value.absent(),
-    this.isRead = const Value.absent(),
-    this.lastImageIndex = const Value.absent(),
-    this.lastScrollOffset = const Value.absent(),
     this.parsedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1119,9 +938,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
     required String sourceUrl,
     required int chapterOrder,
     this.parseStatus = const Value.absent(),
-    this.isRead = const Value.absent(),
-    this.lastImageIndex = const Value.absent(),
-    this.lastScrollOffset = const Value.absent(),
     this.parsedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1137,9 +953,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
     Expression<String>? sourceUrl,
     Expression<int>? chapterOrder,
     Expression<String>? parseStatus,
-    Expression<bool>? isRead,
-    Expression<int>? lastImageIndex,
-    Expression<double>? lastScrollOffset,
     Expression<DateTime>? parsedAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1151,9 +964,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
       if (sourceUrl != null) 'source_url': sourceUrl,
       if (chapterOrder != null) 'chapter_order': chapterOrder,
       if (parseStatus != null) 'parse_status': parseStatus,
-      if (isRead != null) 'is_read': isRead,
-      if (lastImageIndex != null) 'last_image_index': lastImageIndex,
-      if (lastScrollOffset != null) 'last_scroll_offset': lastScrollOffset,
       if (parsedAt != null) 'parsed_at': parsedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1167,9 +977,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
     Value<String>? sourceUrl,
     Value<int>? chapterOrder,
     Value<String>? parseStatus,
-    Value<bool>? isRead,
-    Value<int>? lastImageIndex,
-    Value<double>? lastScrollOffset,
     Value<DateTime?>? parsedAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1181,9 +988,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
       sourceUrl: sourceUrl ?? this.sourceUrl,
       chapterOrder: chapterOrder ?? this.chapterOrder,
       parseStatus: parseStatus ?? this.parseStatus,
-      isRead: isRead ?? this.isRead,
-      lastImageIndex: lastImageIndex ?? this.lastImageIndex,
-      lastScrollOffset: lastScrollOffset ?? this.lastScrollOffset,
       parsedAt: parsedAt ?? this.parsedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1211,15 +1015,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
     if (parseStatus.present) {
       map['parse_status'] = Variable<String>(parseStatus.value);
     }
-    if (isRead.present) {
-      map['is_read'] = Variable<bool>(isRead.value);
-    }
-    if (lastImageIndex.present) {
-      map['last_image_index'] = Variable<int>(lastImageIndex.value);
-    }
-    if (lastScrollOffset.present) {
-      map['last_scroll_offset'] = Variable<double>(lastScrollOffset.value);
-    }
     if (parsedAt.present) {
       map['parsed_at'] = Variable<DateTime>(parsedAt.value);
     }
@@ -1241,9 +1036,6 @@ class ChaptersCompanion extends UpdateCompanion<ChapterRow> {
           ..write('sourceUrl: $sourceUrl, ')
           ..write('chapterOrder: $chapterOrder, ')
           ..write('parseStatus: $parseStatus, ')
-          ..write('isRead: $isRead, ')
-          ..write('lastImageIndex: $lastImageIndex, ')
-          ..write('lastScrollOffset: $lastScrollOffset, ')
           ..write('parsedAt: $parsedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1673,12 +1465,398 @@ class ComicImagesCompanion extends UpdateCompanion<ComicImageRow> {
   }
 }
 
-class $PendingChapterProgressTable extends PendingChapterProgress
-    with TableInfo<$PendingChapterProgressTable, PendingChapterProgressRow> {
+class $ReadingProgressTable extends ReadingProgress
+    with TableInfo<$ReadingProgressTable, ReadingProgressRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $PendingChapterProgressTable(this.attachedDatabase, [this._alias]);
+  $ReadingProgressTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _comicIdMeta = const VerificationMeta(
+    'comicId',
+  );
+  @override
+  late final GeneratedColumn<String> comicId = GeneratedColumn<String>(
+    'comic_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES comics (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _chapterIdMeta = const VerificationMeta(
+    'chapterId',
+  );
+  @override
+  late final GeneratedColumn<String> chapterId = GeneratedColumn<String>(
+    'chapter_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES chapters (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _lastImageIndexMeta = const VerificationMeta(
+    'lastImageIndex',
+  );
+  @override
+  late final GeneratedColumn<int> lastImageIndex = GeneratedColumn<int>(
+    'last_image_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastScrollOffsetMeta = const VerificationMeta(
+    'lastScrollOffset',
+  );
+  @override
+  late final GeneratedColumn<double> lastScrollOffset = GeneratedColumn<double>(
+    'last_scroll_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    comicId,
+    chapterId,
+    lastImageIndex,
+    lastScrollOffset,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reading_progress';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReadingProgressRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('comic_id')) {
+      context.handle(
+        _comicIdMeta,
+        comicId.isAcceptableOrUnknown(data['comic_id']!, _comicIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_comicIdMeta);
+    }
+    if (data.containsKey('chapter_id')) {
+      context.handle(
+        _chapterIdMeta,
+        chapterId.isAcceptableOrUnknown(data['chapter_id']!, _chapterIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chapterIdMeta);
+    }
+    if (data.containsKey('last_image_index')) {
+      context.handle(
+        _lastImageIndexMeta,
+        lastImageIndex.isAcceptableOrUnknown(
+          data['last_image_index']!,
+          _lastImageIndexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_scroll_offset')) {
+      context.handle(
+        _lastScrollOffsetMeta,
+        lastScrollOffset.isAcceptableOrUnknown(
+          data['last_scroll_offset']!,
+          _lastScrollOffsetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {comicId};
+  @override
+  ReadingProgressRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReadingProgressRow(
+      comicId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}comic_id'],
+      )!,
+      chapterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapter_id'],
+      )!,
+      lastImageIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_image_index'],
+      )!,
+      lastScrollOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}last_scroll_offset'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ReadingProgressTable createAlias(String alias) {
+    return $ReadingProgressTable(attachedDatabase, alias);
+  }
+}
+
+class ReadingProgressRow extends DataClass
+    implements Insertable<ReadingProgressRow> {
+  final String comicId;
+  final String chapterId;
+  final int lastImageIndex;
+  final double lastScrollOffset;
+  final DateTime updatedAt;
+  const ReadingProgressRow({
+    required this.comicId,
+    required this.chapterId,
+    required this.lastImageIndex,
+    required this.lastScrollOffset,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['comic_id'] = Variable<String>(comicId);
+    map['chapter_id'] = Variable<String>(chapterId);
+    map['last_image_index'] = Variable<int>(lastImageIndex);
+    map['last_scroll_offset'] = Variable<double>(lastScrollOffset);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ReadingProgressCompanion toCompanion(bool nullToAbsent) {
+    return ReadingProgressCompanion(
+      comicId: Value(comicId),
+      chapterId: Value(chapterId),
+      lastImageIndex: Value(lastImageIndex),
+      lastScrollOffset: Value(lastScrollOffset),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ReadingProgressRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReadingProgressRow(
+      comicId: serializer.fromJson<String>(json['comicId']),
+      chapterId: serializer.fromJson<String>(json['chapterId']),
+      lastImageIndex: serializer.fromJson<int>(json['lastImageIndex']),
+      lastScrollOffset: serializer.fromJson<double>(json['lastScrollOffset']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'comicId': serializer.toJson<String>(comicId),
+      'chapterId': serializer.toJson<String>(chapterId),
+      'lastImageIndex': serializer.toJson<int>(lastImageIndex),
+      'lastScrollOffset': serializer.toJson<double>(lastScrollOffset),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ReadingProgressRow copyWith({
+    String? comicId,
+    String? chapterId,
+    int? lastImageIndex,
+    double? lastScrollOffset,
+    DateTime? updatedAt,
+  }) => ReadingProgressRow(
+    comicId: comicId ?? this.comicId,
+    chapterId: chapterId ?? this.chapterId,
+    lastImageIndex: lastImageIndex ?? this.lastImageIndex,
+    lastScrollOffset: lastScrollOffset ?? this.lastScrollOffset,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ReadingProgressRow copyWithCompanion(ReadingProgressCompanion data) {
+    return ReadingProgressRow(
+      comicId: data.comicId.present ? data.comicId.value : this.comicId,
+      chapterId: data.chapterId.present ? data.chapterId.value : this.chapterId,
+      lastImageIndex: data.lastImageIndex.present
+          ? data.lastImageIndex.value
+          : this.lastImageIndex,
+      lastScrollOffset: data.lastScrollOffset.present
+          ? data.lastScrollOffset.value
+          : this.lastScrollOffset,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingProgressRow(')
+          ..write('comicId: $comicId, ')
+          ..write('chapterId: $chapterId, ')
+          ..write('lastImageIndex: $lastImageIndex, ')
+          ..write('lastScrollOffset: $lastScrollOffset, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    comicId,
+    chapterId,
+    lastImageIndex,
+    lastScrollOffset,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReadingProgressRow &&
+          other.comicId == this.comicId &&
+          other.chapterId == this.chapterId &&
+          other.lastImageIndex == this.lastImageIndex &&
+          other.lastScrollOffset == this.lastScrollOffset &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressRow> {
+  final Value<String> comicId;
+  final Value<String> chapterId;
+  final Value<int> lastImageIndex;
+  final Value<double> lastScrollOffset;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ReadingProgressCompanion({
+    this.comicId = const Value.absent(),
+    this.chapterId = const Value.absent(),
+    this.lastImageIndex = const Value.absent(),
+    this.lastScrollOffset = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReadingProgressCompanion.insert({
+    required String comicId,
+    required String chapterId,
+    this.lastImageIndex = const Value.absent(),
+    this.lastScrollOffset = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : comicId = Value(comicId),
+       chapterId = Value(chapterId),
+       updatedAt = Value(updatedAt);
+  static Insertable<ReadingProgressRow> custom({
+    Expression<String>? comicId,
+    Expression<String>? chapterId,
+    Expression<int>? lastImageIndex,
+    Expression<double>? lastScrollOffset,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (comicId != null) 'comic_id': comicId,
+      if (chapterId != null) 'chapter_id': chapterId,
+      if (lastImageIndex != null) 'last_image_index': lastImageIndex,
+      if (lastScrollOffset != null) 'last_scroll_offset': lastScrollOffset,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReadingProgressCompanion copyWith({
+    Value<String>? comicId,
+    Value<String>? chapterId,
+    Value<int>? lastImageIndex,
+    Value<double>? lastScrollOffset,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ReadingProgressCompanion(
+      comicId: comicId ?? this.comicId,
+      chapterId: chapterId ?? this.chapterId,
+      lastImageIndex: lastImageIndex ?? this.lastImageIndex,
+      lastScrollOffset: lastScrollOffset ?? this.lastScrollOffset,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (comicId.present) {
+      map['comic_id'] = Variable<String>(comicId.value);
+    }
+    if (chapterId.present) {
+      map['chapter_id'] = Variable<String>(chapterId.value);
+    }
+    if (lastImageIndex.present) {
+      map['last_image_index'] = Variable<int>(lastImageIndex.value);
+    }
+    if (lastScrollOffset.present) {
+      map['last_scroll_offset'] = Variable<double>(lastScrollOffset.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingProgressCompanion(')
+          ..write('comicId: $comicId, ')
+          ..write('chapterId: $chapterId, ')
+          ..write('lastImageIndex: $lastImageIndex, ')
+          ..write('lastScrollOffset: $lastScrollOffset, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PendingReadingProgressTable extends PendingReadingProgress
+    with TableInfo<$PendingReadingProgressTable, PendingReadingProgressRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingReadingProgressTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _comicSourceIdMeta = const VerificationMeta(
     'comicSourceId',
   );
@@ -1711,19 +1889,6 @@ class $PendingChapterProgressTable extends PendingChapterProgress
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _isReadMeta = const VerificationMeta('isRead');
-  @override
-  late final GeneratedColumn<bool> isRead = GeneratedColumn<bool>(
-    'is_read',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_read" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
   );
   static const VerificationMeta _lastImageIndexMeta = const VerificationMeta(
     'lastImageIndex',
@@ -1765,7 +1930,6 @@ class $PendingChapterProgressTable extends PendingChapterProgress
     comicSourceId,
     comicSourceUrl,
     chapterSourceUrl,
-    isRead,
     lastImageIndex,
     lastScrollOffset,
     updatedAt,
@@ -1774,10 +1938,10 @@ class $PendingChapterProgressTable extends PendingChapterProgress
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'pending_chapter_progress';
+  static const String $name = 'pending_reading_progress';
   @override
   VerificationContext validateIntegrity(
-    Insertable<PendingChapterProgressRow> instance, {
+    Insertable<PendingReadingProgressRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1815,12 +1979,6 @@ class $PendingChapterProgressTable extends PendingChapterProgress
     } else if (isInserting) {
       context.missing(_chapterSourceUrlMeta);
     }
-    if (data.containsKey('is_read')) {
-      context.handle(
-        _isReadMeta,
-        isRead.isAcceptableOrUnknown(data['is_read']!, _isReadMeta),
-      );
-    }
     if (data.containsKey('last_image_index')) {
       context.handle(
         _lastImageIndexMeta,
@@ -1851,18 +2009,14 @@ class $PendingChapterProgressTable extends PendingChapterProgress
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {
-    comicSourceId,
-    comicSourceUrl,
-    chapterSourceUrl,
-  };
+  Set<GeneratedColumn> get $primaryKey => {comicSourceId, comicSourceUrl};
   @override
-  PendingChapterProgressRow map(
+  PendingReadingProgressRow map(
     Map<String, dynamic> data, {
     String? tablePrefix,
   }) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return PendingChapterProgressRow(
+    return PendingReadingProgressRow(
       comicSourceId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}comic_source_id'],
@@ -1874,10 +2028,6 @@ class $PendingChapterProgressTable extends PendingChapterProgress
       chapterSourceUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}chapter_source_url'],
-      )!,
-      isRead: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_read'],
       )!,
       lastImageIndex: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -1895,25 +2045,23 @@ class $PendingChapterProgressTable extends PendingChapterProgress
   }
 
   @override
-  $PendingChapterProgressTable createAlias(String alias) {
-    return $PendingChapterProgressTable(attachedDatabase, alias);
+  $PendingReadingProgressTable createAlias(String alias) {
+    return $PendingReadingProgressTable(attachedDatabase, alias);
   }
 }
 
-class PendingChapterProgressRow extends DataClass
-    implements Insertable<PendingChapterProgressRow> {
+class PendingReadingProgressRow extends DataClass
+    implements Insertable<PendingReadingProgressRow> {
   final String comicSourceId;
   final String comicSourceUrl;
   final String chapterSourceUrl;
-  final bool isRead;
   final int lastImageIndex;
   final double lastScrollOffset;
   final DateTime updatedAt;
-  const PendingChapterProgressRow({
+  const PendingReadingProgressRow({
     required this.comicSourceId,
     required this.comicSourceUrl,
     required this.chapterSourceUrl,
-    required this.isRead,
     required this.lastImageIndex,
     required this.lastScrollOffset,
     required this.updatedAt,
@@ -1924,35 +2072,32 @@ class PendingChapterProgressRow extends DataClass
     map['comic_source_id'] = Variable<String>(comicSourceId);
     map['comic_source_url'] = Variable<String>(comicSourceUrl);
     map['chapter_source_url'] = Variable<String>(chapterSourceUrl);
-    map['is_read'] = Variable<bool>(isRead);
     map['last_image_index'] = Variable<int>(lastImageIndex);
     map['last_scroll_offset'] = Variable<double>(lastScrollOffset);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
-  PendingChapterProgressCompanion toCompanion(bool nullToAbsent) {
-    return PendingChapterProgressCompanion(
+  PendingReadingProgressCompanion toCompanion(bool nullToAbsent) {
+    return PendingReadingProgressCompanion(
       comicSourceId: Value(comicSourceId),
       comicSourceUrl: Value(comicSourceUrl),
       chapterSourceUrl: Value(chapterSourceUrl),
-      isRead: Value(isRead),
       lastImageIndex: Value(lastImageIndex),
       lastScrollOffset: Value(lastScrollOffset),
       updatedAt: Value(updatedAt),
     );
   }
 
-  factory PendingChapterProgressRow.fromJson(
+  factory PendingReadingProgressRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return PendingChapterProgressRow(
+    return PendingReadingProgressRow(
       comicSourceId: serializer.fromJson<String>(json['comicSourceId']),
       comicSourceUrl: serializer.fromJson<String>(json['comicSourceUrl']),
       chapterSourceUrl: serializer.fromJson<String>(json['chapterSourceUrl']),
-      isRead: serializer.fromJson<bool>(json['isRead']),
       lastImageIndex: serializer.fromJson<int>(json['lastImageIndex']),
       lastScrollOffset: serializer.fromJson<double>(json['lastScrollOffset']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -1965,34 +2110,31 @@ class PendingChapterProgressRow extends DataClass
       'comicSourceId': serializer.toJson<String>(comicSourceId),
       'comicSourceUrl': serializer.toJson<String>(comicSourceUrl),
       'chapterSourceUrl': serializer.toJson<String>(chapterSourceUrl),
-      'isRead': serializer.toJson<bool>(isRead),
       'lastImageIndex': serializer.toJson<int>(lastImageIndex),
       'lastScrollOffset': serializer.toJson<double>(lastScrollOffset),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  PendingChapterProgressRow copyWith({
+  PendingReadingProgressRow copyWith({
     String? comicSourceId,
     String? comicSourceUrl,
     String? chapterSourceUrl,
-    bool? isRead,
     int? lastImageIndex,
     double? lastScrollOffset,
     DateTime? updatedAt,
-  }) => PendingChapterProgressRow(
+  }) => PendingReadingProgressRow(
     comicSourceId: comicSourceId ?? this.comicSourceId,
     comicSourceUrl: comicSourceUrl ?? this.comicSourceUrl,
     chapterSourceUrl: chapterSourceUrl ?? this.chapterSourceUrl,
-    isRead: isRead ?? this.isRead,
     lastImageIndex: lastImageIndex ?? this.lastImageIndex,
     lastScrollOffset: lastScrollOffset ?? this.lastScrollOffset,
     updatedAt: updatedAt ?? this.updatedAt,
   );
-  PendingChapterProgressRow copyWithCompanion(
-    PendingChapterProgressCompanion data,
+  PendingReadingProgressRow copyWithCompanion(
+    PendingReadingProgressCompanion data,
   ) {
-    return PendingChapterProgressRow(
+    return PendingReadingProgressRow(
       comicSourceId: data.comicSourceId.present
           ? data.comicSourceId.value
           : this.comicSourceId,
@@ -2002,7 +2144,6 @@ class PendingChapterProgressRow extends DataClass
       chapterSourceUrl: data.chapterSourceUrl.present
           ? data.chapterSourceUrl.value
           : this.chapterSourceUrl,
-      isRead: data.isRead.present ? data.isRead.value : this.isRead,
       lastImageIndex: data.lastImageIndex.present
           ? data.lastImageIndex.value
           : this.lastImageIndex,
@@ -2015,11 +2156,10 @@ class PendingChapterProgressRow extends DataClass
 
   @override
   String toString() {
-    return (StringBuffer('PendingChapterProgressRow(')
+    return (StringBuffer('PendingReadingProgressRow(')
           ..write('comicSourceId: $comicSourceId, ')
           ..write('comicSourceUrl: $comicSourceUrl, ')
           ..write('chapterSourceUrl: $chapterSourceUrl, ')
-          ..write('isRead: $isRead, ')
           ..write('lastImageIndex: $lastImageIndex, ')
           ..write('lastScrollOffset: $lastScrollOffset, ')
           ..write('updatedAt: $updatedAt')
@@ -2032,7 +2172,6 @@ class PendingChapterProgressRow extends DataClass
     comicSourceId,
     comicSourceUrl,
     chapterSourceUrl,
-    isRead,
     lastImageIndex,
     lastScrollOffset,
     updatedAt,
@@ -2040,41 +2179,37 @@ class PendingChapterProgressRow extends DataClass
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is PendingChapterProgressRow &&
+      (other is PendingReadingProgressRow &&
           other.comicSourceId == this.comicSourceId &&
           other.comicSourceUrl == this.comicSourceUrl &&
           other.chapterSourceUrl == this.chapterSourceUrl &&
-          other.isRead == this.isRead &&
           other.lastImageIndex == this.lastImageIndex &&
           other.lastScrollOffset == this.lastScrollOffset &&
           other.updatedAt == this.updatedAt);
 }
 
-class PendingChapterProgressCompanion
-    extends UpdateCompanion<PendingChapterProgressRow> {
+class PendingReadingProgressCompanion
+    extends UpdateCompanion<PendingReadingProgressRow> {
   final Value<String> comicSourceId;
   final Value<String> comicSourceUrl;
   final Value<String> chapterSourceUrl;
-  final Value<bool> isRead;
   final Value<int> lastImageIndex;
   final Value<double> lastScrollOffset;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
-  const PendingChapterProgressCompanion({
+  const PendingReadingProgressCompanion({
     this.comicSourceId = const Value.absent(),
     this.comicSourceUrl = const Value.absent(),
     this.chapterSourceUrl = const Value.absent(),
-    this.isRead = const Value.absent(),
     this.lastImageIndex = const Value.absent(),
     this.lastScrollOffset = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  PendingChapterProgressCompanion.insert({
+  PendingReadingProgressCompanion.insert({
     required String comicSourceId,
     required String comicSourceUrl,
     required String chapterSourceUrl,
-    this.isRead = const Value.absent(),
     this.lastImageIndex = const Value.absent(),
     this.lastScrollOffset = const Value.absent(),
     required DateTime updatedAt,
@@ -2083,11 +2218,10 @@ class PendingChapterProgressCompanion
        comicSourceUrl = Value(comicSourceUrl),
        chapterSourceUrl = Value(chapterSourceUrl),
        updatedAt = Value(updatedAt);
-  static Insertable<PendingChapterProgressRow> custom({
+  static Insertable<PendingReadingProgressRow> custom({
     Expression<String>? comicSourceId,
     Expression<String>? comicSourceUrl,
     Expression<String>? chapterSourceUrl,
-    Expression<bool>? isRead,
     Expression<int>? lastImageIndex,
     Expression<double>? lastScrollOffset,
     Expression<DateTime>? updatedAt,
@@ -2097,7 +2231,6 @@ class PendingChapterProgressCompanion
       if (comicSourceId != null) 'comic_source_id': comicSourceId,
       if (comicSourceUrl != null) 'comic_source_url': comicSourceUrl,
       if (chapterSourceUrl != null) 'chapter_source_url': chapterSourceUrl,
-      if (isRead != null) 'is_read': isRead,
       if (lastImageIndex != null) 'last_image_index': lastImageIndex,
       if (lastScrollOffset != null) 'last_scroll_offset': lastScrollOffset,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -2105,21 +2238,19 @@ class PendingChapterProgressCompanion
     });
   }
 
-  PendingChapterProgressCompanion copyWith({
+  PendingReadingProgressCompanion copyWith({
     Value<String>? comicSourceId,
     Value<String>? comicSourceUrl,
     Value<String>? chapterSourceUrl,
-    Value<bool>? isRead,
     Value<int>? lastImageIndex,
     Value<double>? lastScrollOffset,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
-    return PendingChapterProgressCompanion(
+    return PendingReadingProgressCompanion(
       comicSourceId: comicSourceId ?? this.comicSourceId,
       comicSourceUrl: comicSourceUrl ?? this.comicSourceUrl,
       chapterSourceUrl: chapterSourceUrl ?? this.chapterSourceUrl,
-      isRead: isRead ?? this.isRead,
       lastImageIndex: lastImageIndex ?? this.lastImageIndex,
       lastScrollOffset: lastScrollOffset ?? this.lastScrollOffset,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -2139,9 +2270,6 @@ class PendingChapterProgressCompanion
     if (chapterSourceUrl.present) {
       map['chapter_source_url'] = Variable<String>(chapterSourceUrl.value);
     }
-    if (isRead.present) {
-      map['is_read'] = Variable<bool>(isRead.value);
-    }
     if (lastImageIndex.present) {
       map['last_image_index'] = Variable<int>(lastImageIndex.value);
     }
@@ -2159,11 +2287,10 @@ class PendingChapterProgressCompanion
 
   @override
   String toString() {
-    return (StringBuffer('PendingChapterProgressCompanion(')
+    return (StringBuffer('PendingReadingProgressCompanion(')
           ..write('comicSourceId: $comicSourceId, ')
           ..write('comicSourceUrl: $comicSourceUrl, ')
           ..write('chapterSourceUrl: $chapterSourceUrl, ')
-          ..write('isRead: $isRead, ')
           ..write('lastImageIndex: $lastImageIndex, ')
           ..write('lastScrollOffset: $lastScrollOffset, ')
           ..write('updatedAt: $updatedAt, ')
@@ -2179,8 +2306,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ComicsTable comics = $ComicsTable(this);
   late final $ChaptersTable chapters = $ChaptersTable(this);
   late final $ComicImagesTable comicImages = $ComicImagesTable(this);
-  late final $PendingChapterProgressTable pendingChapterProgress =
-      $PendingChapterProgressTable(this);
+  late final $ReadingProgressTable readingProgress = $ReadingProgressTable(
+    this,
+  );
+  late final $PendingReadingProgressTable pendingReadingProgress =
+      $PendingReadingProgressTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2189,7 +2319,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     comics,
     chapters,
     comicImages,
-    pendingChapterProgress,
+    readingProgress,
+    pendingReadingProgress,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2207,6 +2338,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('comic_images', kind: UpdateKind.delete)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'comics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('reading_progress', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'chapters',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('reading_progress', kind: UpdateKind.delete)],
+    ),
   ]);
 }
 
@@ -2217,7 +2362,6 @@ typedef $$ComicsTableCreateCompanionBuilder =
       required String sourceUrl,
       required String sourceId,
       Value<String?> coverUrl,
-      Value<String?> lastReadChapterId,
       Value<bool> isArchived,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -2230,7 +2374,6 @@ typedef $$ComicsTableUpdateCompanionBuilder =
       Value<String> sourceUrl,
       Value<String> sourceId,
       Value<String?> coverUrl,
-      Value<String?> lastReadChapterId,
       Value<bool> isArchived,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -2254,6 +2397,26 @@ final class $$ComicsTableReferences
     ).filter((f) => f.comicId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_chaptersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ReadingProgressTable, List<ReadingProgressRow>>
+  _readingProgressRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.readingProgress,
+    aliasName: $_aliasNameGenerator(db.comics.id, db.readingProgress.comicId),
+  );
+
+  $$ReadingProgressTableProcessedTableManager get readingProgressRefs {
+    final manager = $$ReadingProgressTableTableManager(
+      $_db,
+      $_db.readingProgress,
+    ).filter((f) => f.comicId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _readingProgressRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2294,11 +2457,6 @@ class $$ComicsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get lastReadChapterId => $composableBuilder(
-    column: $table.lastReadChapterId,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => ColumnFilters(column),
@@ -2330,6 +2488,31 @@ class $$ComicsTableFilterComposer
           }) => $$ChaptersTableFilterComposer(
             $db: $db,
             $table: $db.chapters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> readingProgressRefs(
+    Expression<bool> Function($$ReadingProgressTableFilterComposer f) f,
+  ) {
+    final $$ReadingProgressTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.readingProgress,
+      getReferencedColumn: (t) => t.comicId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReadingProgressTableFilterComposer(
+            $db: $db,
+            $table: $db.readingProgress,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2374,11 +2557,6 @@ class $$ComicsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get lastReadChapterId => $composableBuilder(
-    column: $table.lastReadChapterId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => ColumnOrderings(column),
@@ -2419,11 +2597,6 @@ class $$ComicsTableAnnotationComposer
   GeneratedColumn<String> get coverUrl =>
       $composableBuilder(column: $table.coverUrl, builder: (column) => column);
 
-  GeneratedColumn<String> get lastReadChapterId => $composableBuilder(
-    column: $table.lastReadChapterId,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => column,
@@ -2459,6 +2632,31 @@ class $$ComicsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> readingProgressRefs<T extends Object>(
+    Expression<T> Function($$ReadingProgressTableAnnotationComposer a) f,
+  ) {
+    final $$ReadingProgressTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.readingProgress,
+      getReferencedColumn: (t) => t.comicId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReadingProgressTableAnnotationComposer(
+            $db: $db,
+            $table: $db.readingProgress,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ComicsTableTableManager
@@ -2474,7 +2672,7 @@ class $$ComicsTableTableManager
           $$ComicsTableUpdateCompanionBuilder,
           (ComicRow, $$ComicsTableReferences),
           ComicRow,
-          PrefetchHooks Function({bool chaptersRefs})
+          PrefetchHooks Function({bool chaptersRefs, bool readingProgressRefs})
         > {
   $$ComicsTableTableManager(_$AppDatabase db, $ComicsTable table)
     : super(
@@ -2494,7 +2692,6 @@ class $$ComicsTableTableManager
                 Value<String> sourceUrl = const Value.absent(),
                 Value<String> sourceId = const Value.absent(),
                 Value<String?> coverUrl = const Value.absent(),
-                Value<String?> lastReadChapterId = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2505,7 +2702,6 @@ class $$ComicsTableTableManager
                 sourceUrl: sourceUrl,
                 sourceId: sourceId,
                 coverUrl: coverUrl,
-                lastReadChapterId: lastReadChapterId,
                 isArchived: isArchived,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2518,7 +2714,6 @@ class $$ComicsTableTableManager
                 required String sourceUrl,
                 required String sourceId,
                 Value<String?> coverUrl = const Value.absent(),
-                Value<String?> lastReadChapterId = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -2529,7 +2724,6 @@ class $$ComicsTableTableManager
                 sourceUrl: sourceUrl,
                 sourceId: sourceId,
                 coverUrl: coverUrl,
-                lastReadChapterId: lastReadChapterId,
                 isArchived: isArchived,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2541,32 +2735,63 @@ class $$ComicsTableTableManager
                     (e.readTable(table), $$ComicsTableReferences(db, table, e)),
               )
               .toList(),
-          prefetchHooksCallback: ({chaptersRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (chaptersRefs) db.chapters],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (chaptersRefs)
-                    await $_getPrefetchedData<
-                      ComicRow,
-                      $ComicsTable,
-                      ChapterRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ComicsTableReferences
-                          ._chaptersRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ComicsTableReferences(db, table, p0).chaptersRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.comicId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({chaptersRefs = false, readingProgressRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (chaptersRefs) db.chapters,
+                    if (readingProgressRefs) db.readingProgress,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (chaptersRefs)
+                        await $_getPrefetchedData<
+                          ComicRow,
+                          $ComicsTable,
+                          ChapterRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ComicsTableReferences
+                              ._chaptersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ComicsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).chaptersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.comicId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (readingProgressRefs)
+                        await $_getPrefetchedData<
+                          ComicRow,
+                          $ComicsTable,
+                          ReadingProgressRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ComicsTableReferences
+                              ._readingProgressRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ComicsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).readingProgressRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.comicId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2583,7 +2808,7 @@ typedef $$ComicsTableProcessedTableManager =
       $$ComicsTableUpdateCompanionBuilder,
       (ComicRow, $$ComicsTableReferences),
       ComicRow,
-      PrefetchHooks Function({bool chaptersRefs})
+      PrefetchHooks Function({bool chaptersRefs, bool readingProgressRefs})
     >;
 typedef $$ChaptersTableCreateCompanionBuilder =
     ChaptersCompanion Function({
@@ -2593,9 +2818,6 @@ typedef $$ChaptersTableCreateCompanionBuilder =
       required String sourceUrl,
       required int chapterOrder,
       Value<String> parseStatus,
-      Value<bool> isRead,
-      Value<int> lastImageIndex,
-      Value<double> lastScrollOffset,
       Value<DateTime?> parsedAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -2608,9 +2830,6 @@ typedef $$ChaptersTableUpdateCompanionBuilder =
       Value<String> sourceUrl,
       Value<int> chapterOrder,
       Value<String> parseStatus,
-      Value<bool> isRead,
-      Value<int> lastImageIndex,
-      Value<double> lastScrollOffset,
       Value<DateTime?> parsedAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -2655,6 +2874,29 @@ final class $$ChaptersTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ReadingProgressTable, List<ReadingProgressRow>>
+  _readingProgressRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.readingProgress,
+    aliasName: $_aliasNameGenerator(
+      db.chapters.id,
+      db.readingProgress.chapterId,
+    ),
+  );
+
+  $$ReadingProgressTableProcessedTableManager get readingProgressRefs {
+    final manager = $$ReadingProgressTableTableManager(
+      $_db,
+      $_db.readingProgress,
+    ).filter((f) => f.chapterId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _readingProgressRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ChaptersTableFilterComposer
@@ -2688,21 +2930,6 @@ class $$ChaptersTableFilterComposer
 
   ColumnFilters<String> get parseStatus => $composableBuilder(
     column: $table.parseStatus,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isRead => $composableBuilder(
-    column: $table.isRead,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get lastImageIndex => $composableBuilder(
-    column: $table.lastImageIndex,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get lastScrollOffset => $composableBuilder(
-    column: $table.lastScrollOffset,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2763,6 +2990,31 @@ class $$ChaptersTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> readingProgressRefs(
+    Expression<bool> Function($$ReadingProgressTableFilterComposer f) f,
+  ) {
+    final $$ReadingProgressTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.readingProgress,
+      getReferencedColumn: (t) => t.chapterId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReadingProgressTableFilterComposer(
+            $db: $db,
+            $table: $db.readingProgress,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ChaptersTableOrderingComposer
@@ -2796,21 +3048,6 @@ class $$ChaptersTableOrderingComposer
 
   ColumnOrderings<String> get parseStatus => $composableBuilder(
     column: $table.parseStatus,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isRead => $composableBuilder(
-    column: $table.isRead,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get lastImageIndex => $composableBuilder(
-    column: $table.lastImageIndex,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get lastScrollOffset => $composableBuilder(
-    column: $table.lastScrollOffset,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2876,19 +3113,6 @@ class $$ChaptersTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<bool> get isRead =>
-      $composableBuilder(column: $table.isRead, builder: (column) => column);
-
-  GeneratedColumn<int> get lastImageIndex => $composableBuilder(
-    column: $table.lastImageIndex,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<double> get lastScrollOffset => $composableBuilder(
-    column: $table.lastScrollOffset,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<DateTime> get parsedAt =>
       $composableBuilder(column: $table.parsedAt, builder: (column) => column);
 
@@ -2942,6 +3166,31 @@ class $$ChaptersTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> readingProgressRefs<T extends Object>(
+    Expression<T> Function($$ReadingProgressTableAnnotationComposer a) f,
+  ) {
+    final $$ReadingProgressTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.readingProgress,
+      getReferencedColumn: (t) => t.chapterId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReadingProgressTableAnnotationComposer(
+            $db: $db,
+            $table: $db.readingProgress,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ChaptersTableTableManager
@@ -2957,7 +3206,11 @@ class $$ChaptersTableTableManager
           $$ChaptersTableUpdateCompanionBuilder,
           (ChapterRow, $$ChaptersTableReferences),
           ChapterRow,
-          PrefetchHooks Function({bool comicId, bool comicImagesRefs})
+          PrefetchHooks Function({
+            bool comicId,
+            bool comicImagesRefs,
+            bool readingProgressRefs,
+          })
         > {
   $$ChaptersTableTableManager(_$AppDatabase db, $ChaptersTable table)
     : super(
@@ -2978,9 +3231,6 @@ class $$ChaptersTableTableManager
                 Value<String> sourceUrl = const Value.absent(),
                 Value<int> chapterOrder = const Value.absent(),
                 Value<String> parseStatus = const Value.absent(),
-                Value<bool> isRead = const Value.absent(),
-                Value<int> lastImageIndex = const Value.absent(),
-                Value<double> lastScrollOffset = const Value.absent(),
                 Value<DateTime?> parsedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2991,9 +3241,6 @@ class $$ChaptersTableTableManager
                 sourceUrl: sourceUrl,
                 chapterOrder: chapterOrder,
                 parseStatus: parseStatus,
-                isRead: isRead,
-                lastImageIndex: lastImageIndex,
-                lastScrollOffset: lastScrollOffset,
                 parsedAt: parsedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3006,9 +3253,6 @@ class $$ChaptersTableTableManager
                 required String sourceUrl,
                 required int chapterOrder,
                 Value<String> parseStatus = const Value.absent(),
-                Value<bool> isRead = const Value.absent(),
-                Value<int> lastImageIndex = const Value.absent(),
-                Value<double> lastScrollOffset = const Value.absent(),
                 Value<DateTime?> parsedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3019,9 +3263,6 @@ class $$ChaptersTableTableManager
                 sourceUrl: sourceUrl,
                 chapterOrder: chapterOrder,
                 parseStatus: parseStatus,
-                isRead: isRead,
-                lastImageIndex: lastImageIndex,
-                lastScrollOffset: lastScrollOffset,
                 parsedAt: parsedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3034,66 +3275,98 @@ class $$ChaptersTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({comicId = false, comicImagesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (comicImagesRefs) db.comicImages],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (comicId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.comicId,
-                                referencedTable: $$ChaptersTableReferences
-                                    ._comicIdTable(db),
-                                referencedColumn: $$ChaptersTableReferences
-                                    ._comicIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                comicId = false,
+                comicImagesRefs = false,
+                readingProgressRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (comicImagesRefs) db.comicImages,
+                    if (readingProgressRefs) db.readingProgress,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (comicId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.comicId,
+                                    referencedTable: $$ChaptersTableReferences
+                                        ._comicIdTable(db),
+                                    referencedColumn: $$ChaptersTableReferences
+                                        ._comicIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (comicImagesRefs)
+                        await $_getPrefetchedData<
+                          ChapterRow,
+                          $ChaptersTable,
+                          ComicImageRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChaptersTableReferences
+                              ._comicImagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChaptersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).comicImagesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.chapterId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (readingProgressRefs)
+                        await $_getPrefetchedData<
+                          ChapterRow,
+                          $ChaptersTable,
+                          ReadingProgressRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChaptersTableReferences
+                              ._readingProgressRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChaptersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).readingProgressRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.chapterId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (comicImagesRefs)
-                    await $_getPrefetchedData<
-                      ChapterRow,
-                      $ChaptersTable,
-                      ComicImageRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ChaptersTableReferences
-                          ._comicImagesRefsTable(db),
-                      managerFromTypedResult: (p0) => $$ChaptersTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).comicImagesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.chapterId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3110,7 +3383,11 @@ typedef $$ChaptersTableProcessedTableManager =
       $$ChaptersTableUpdateCompanionBuilder,
       (ChapterRow, $$ChaptersTableReferences),
       ChapterRow,
-      PrefetchHooks Function({bool comicId, bool comicImagesRefs})
+      PrefetchHooks Function({
+        bool comicId,
+        bool comicImagesRefs,
+        bool readingProgressRefs,
+      })
     >;
 typedef $$ComicImagesTableCreateCompanionBuilder =
     ComicImagesCompanion Function({
@@ -3454,32 +3731,455 @@ typedef $$ComicImagesTableProcessedTableManager =
       ComicImageRow,
       PrefetchHooks Function({bool chapterId})
     >;
-typedef $$PendingChapterProgressTableCreateCompanionBuilder =
-    PendingChapterProgressCompanion Function({
-      required String comicSourceId,
-      required String comicSourceUrl,
-      required String chapterSourceUrl,
-      Value<bool> isRead,
+typedef $$ReadingProgressTableCreateCompanionBuilder =
+    ReadingProgressCompanion Function({
+      required String comicId,
+      required String chapterId,
       Value<int> lastImageIndex,
       Value<double> lastScrollOffset,
       required DateTime updatedAt,
       Value<int> rowid,
     });
-typedef $$PendingChapterProgressTableUpdateCompanionBuilder =
-    PendingChapterProgressCompanion Function({
-      Value<String> comicSourceId,
-      Value<String> comicSourceUrl,
-      Value<String> chapterSourceUrl,
-      Value<bool> isRead,
+typedef $$ReadingProgressTableUpdateCompanionBuilder =
+    ReadingProgressCompanion Function({
+      Value<String> comicId,
+      Value<String> chapterId,
       Value<int> lastImageIndex,
       Value<double> lastScrollOffset,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
-class $$PendingChapterProgressTableFilterComposer
-    extends Composer<_$AppDatabase, $PendingChapterProgressTable> {
-  $$PendingChapterProgressTableFilterComposer({
+final class $$ReadingProgressTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ReadingProgressTable,
+          ReadingProgressRow
+        > {
+  $$ReadingProgressTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ComicsTable _comicIdTable(_$AppDatabase db) => db.comics.createAlias(
+    $_aliasNameGenerator(db.readingProgress.comicId, db.comics.id),
+  );
+
+  $$ComicsTableProcessedTableManager get comicId {
+    final $_column = $_itemColumn<String>('comic_id')!;
+
+    final manager = $$ComicsTableTableManager(
+      $_db,
+      $_db.comics,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_comicIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ChaptersTable _chapterIdTable(_$AppDatabase db) =>
+      db.chapters.createAlias(
+        $_aliasNameGenerator(db.readingProgress.chapterId, db.chapters.id),
+      );
+
+  $$ChaptersTableProcessedTableManager get chapterId {
+    final $_column = $_itemColumn<String>('chapter_id')!;
+
+    final manager = $$ChaptersTableTableManager(
+      $_db,
+      $_db.chapters,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_chapterIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ReadingProgressTableFilterComposer
+    extends Composer<_$AppDatabase, $ReadingProgressTable> {
+  $$ReadingProgressTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get lastImageIndex => $composableBuilder(
+    column: $table.lastImageIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lastScrollOffset => $composableBuilder(
+    column: $table.lastScrollOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ComicsTableFilterComposer get comicId {
+    final $$ComicsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comicId,
+      referencedTable: $db.comics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComicsTableFilterComposer(
+            $db: $db,
+            $table: $db.comics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ChaptersTableFilterComposer get chapterId {
+    final $$ChaptersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chapterId,
+      referencedTable: $db.chapters,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChaptersTableFilterComposer(
+            $db: $db,
+            $table: $db.chapters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReadingProgressTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReadingProgressTable> {
+  $$ReadingProgressTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get lastImageIndex => $composableBuilder(
+    column: $table.lastImageIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lastScrollOffset => $composableBuilder(
+    column: $table.lastScrollOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ComicsTableOrderingComposer get comicId {
+    final $$ComicsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comicId,
+      referencedTable: $db.comics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComicsTableOrderingComposer(
+            $db: $db,
+            $table: $db.comics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ChaptersTableOrderingComposer get chapterId {
+    final $$ChaptersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chapterId,
+      referencedTable: $db.chapters,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChaptersTableOrderingComposer(
+            $db: $db,
+            $table: $db.chapters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReadingProgressTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReadingProgressTable> {
+  $$ReadingProgressTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get lastImageIndex => $composableBuilder(
+    column: $table.lastImageIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get lastScrollOffset => $composableBuilder(
+    column: $table.lastScrollOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ComicsTableAnnotationComposer get comicId {
+    final $$ComicsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comicId,
+      referencedTable: $db.comics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComicsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.comics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ChaptersTableAnnotationComposer get chapterId {
+    final $$ChaptersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chapterId,
+      referencedTable: $db.chapters,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChaptersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.chapters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReadingProgressTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReadingProgressTable,
+          ReadingProgressRow,
+          $$ReadingProgressTableFilterComposer,
+          $$ReadingProgressTableOrderingComposer,
+          $$ReadingProgressTableAnnotationComposer,
+          $$ReadingProgressTableCreateCompanionBuilder,
+          $$ReadingProgressTableUpdateCompanionBuilder,
+          (ReadingProgressRow, $$ReadingProgressTableReferences),
+          ReadingProgressRow,
+          PrefetchHooks Function({bool comicId, bool chapterId})
+        > {
+  $$ReadingProgressTableTableManager(
+    _$AppDatabase db,
+    $ReadingProgressTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReadingProgressTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReadingProgressTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReadingProgressTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> comicId = const Value.absent(),
+                Value<String> chapterId = const Value.absent(),
+                Value<int> lastImageIndex = const Value.absent(),
+                Value<double> lastScrollOffset = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingProgressCompanion(
+                comicId: comicId,
+                chapterId: chapterId,
+                lastImageIndex: lastImageIndex,
+                lastScrollOffset: lastScrollOffset,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String comicId,
+                required String chapterId,
+                Value<int> lastImageIndex = const Value.absent(),
+                Value<double> lastScrollOffset = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingProgressCompanion.insert(
+                comicId: comicId,
+                chapterId: chapterId,
+                lastImageIndex: lastImageIndex,
+                lastScrollOffset: lastScrollOffset,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ReadingProgressTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({comicId = false, chapterId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (comicId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.comicId,
+                                referencedTable:
+                                    $$ReadingProgressTableReferences
+                                        ._comicIdTable(db),
+                                referencedColumn:
+                                    $$ReadingProgressTableReferences
+                                        ._comicIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (chapterId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.chapterId,
+                                referencedTable:
+                                    $$ReadingProgressTableReferences
+                                        ._chapterIdTable(db),
+                                referencedColumn:
+                                    $$ReadingProgressTableReferences
+                                        ._chapterIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ReadingProgressTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReadingProgressTable,
+      ReadingProgressRow,
+      $$ReadingProgressTableFilterComposer,
+      $$ReadingProgressTableOrderingComposer,
+      $$ReadingProgressTableAnnotationComposer,
+      $$ReadingProgressTableCreateCompanionBuilder,
+      $$ReadingProgressTableUpdateCompanionBuilder,
+      (ReadingProgressRow, $$ReadingProgressTableReferences),
+      ReadingProgressRow,
+      PrefetchHooks Function({bool comicId, bool chapterId})
+    >;
+typedef $$PendingReadingProgressTableCreateCompanionBuilder =
+    PendingReadingProgressCompanion Function({
+      required String comicSourceId,
+      required String comicSourceUrl,
+      required String chapterSourceUrl,
+      Value<int> lastImageIndex,
+      Value<double> lastScrollOffset,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PendingReadingProgressTableUpdateCompanionBuilder =
+    PendingReadingProgressCompanion Function({
+      Value<String> comicSourceId,
+      Value<String> comicSourceUrl,
+      Value<String> chapterSourceUrl,
+      Value<int> lastImageIndex,
+      Value<double> lastScrollOffset,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$PendingReadingProgressTableFilterComposer
+    extends Composer<_$AppDatabase, $PendingReadingProgressTable> {
+  $$PendingReadingProgressTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3501,11 +4201,6 @@ class $$PendingChapterProgressTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get isRead => $composableBuilder(
-    column: $table.isRead,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<int> get lastImageIndex => $composableBuilder(
     column: $table.lastImageIndex,
     builder: (column) => ColumnFilters(column),
@@ -3522,9 +4217,9 @@ class $$PendingChapterProgressTableFilterComposer
   );
 }
 
-class $$PendingChapterProgressTableOrderingComposer
-    extends Composer<_$AppDatabase, $PendingChapterProgressTable> {
-  $$PendingChapterProgressTableOrderingComposer({
+class $$PendingReadingProgressTableOrderingComposer
+    extends Composer<_$AppDatabase, $PendingReadingProgressTable> {
+  $$PendingReadingProgressTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3546,11 +4241,6 @@ class $$PendingChapterProgressTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get isRead => $composableBuilder(
-    column: $table.isRead,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get lastImageIndex => $composableBuilder(
     column: $table.lastImageIndex,
     builder: (column) => ColumnOrderings(column),
@@ -3567,9 +4257,9 @@ class $$PendingChapterProgressTableOrderingComposer
   );
 }
 
-class $$PendingChapterProgressTableAnnotationComposer
-    extends Composer<_$AppDatabase, $PendingChapterProgressTable> {
-  $$PendingChapterProgressTableAnnotationComposer({
+class $$PendingReadingProgressTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PendingReadingProgressTable> {
+  $$PendingReadingProgressTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3591,9 +4281,6 @@ class $$PendingChapterProgressTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<bool> get isRead =>
-      $composableBuilder(column: $table.isRead, builder: (column) => column);
-
   GeneratedColumn<int> get lastImageIndex => $composableBuilder(
     column: $table.lastImageIndex,
     builder: (column) => column,
@@ -3608,47 +4295,47 @@ class $$PendingChapterProgressTableAnnotationComposer
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
-class $$PendingChapterProgressTableTableManager
+class $$PendingReadingProgressTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $PendingChapterProgressTable,
-          PendingChapterProgressRow,
-          $$PendingChapterProgressTableFilterComposer,
-          $$PendingChapterProgressTableOrderingComposer,
-          $$PendingChapterProgressTableAnnotationComposer,
-          $$PendingChapterProgressTableCreateCompanionBuilder,
-          $$PendingChapterProgressTableUpdateCompanionBuilder,
+          $PendingReadingProgressTable,
+          PendingReadingProgressRow,
+          $$PendingReadingProgressTableFilterComposer,
+          $$PendingReadingProgressTableOrderingComposer,
+          $$PendingReadingProgressTableAnnotationComposer,
+          $$PendingReadingProgressTableCreateCompanionBuilder,
+          $$PendingReadingProgressTableUpdateCompanionBuilder,
           (
-            PendingChapterProgressRow,
+            PendingReadingProgressRow,
             BaseReferences<
               _$AppDatabase,
-              $PendingChapterProgressTable,
-              PendingChapterProgressRow
+              $PendingReadingProgressTable,
+              PendingReadingProgressRow
             >,
           ),
-          PendingChapterProgressRow,
+          PendingReadingProgressRow,
           PrefetchHooks Function()
         > {
-  $$PendingChapterProgressTableTableManager(
+  $$PendingReadingProgressTableTableManager(
     _$AppDatabase db,
-    $PendingChapterProgressTable table,
+    $PendingReadingProgressTable table,
   ) : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$PendingChapterProgressTableFilterComposer(
+              $$PendingReadingProgressTableFilterComposer(
                 $db: db,
                 $table: table,
               ),
           createOrderingComposer: () =>
-              $$PendingChapterProgressTableOrderingComposer(
+              $$PendingReadingProgressTableOrderingComposer(
                 $db: db,
                 $table: table,
               ),
           createComputedFieldComposer: () =>
-              $$PendingChapterProgressTableAnnotationComposer(
+              $$PendingReadingProgressTableAnnotationComposer(
                 $db: db,
                 $table: table,
               ),
@@ -3657,16 +4344,14 @@ class $$PendingChapterProgressTableTableManager
                 Value<String> comicSourceId = const Value.absent(),
                 Value<String> comicSourceUrl = const Value.absent(),
                 Value<String> chapterSourceUrl = const Value.absent(),
-                Value<bool> isRead = const Value.absent(),
                 Value<int> lastImageIndex = const Value.absent(),
                 Value<double> lastScrollOffset = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => PendingChapterProgressCompanion(
+              }) => PendingReadingProgressCompanion(
                 comicSourceId: comicSourceId,
                 comicSourceUrl: comicSourceUrl,
                 chapterSourceUrl: chapterSourceUrl,
-                isRead: isRead,
                 lastImageIndex: lastImageIndex,
                 lastScrollOffset: lastScrollOffset,
                 updatedAt: updatedAt,
@@ -3677,16 +4362,14 @@ class $$PendingChapterProgressTableTableManager
                 required String comicSourceId,
                 required String comicSourceUrl,
                 required String chapterSourceUrl,
-                Value<bool> isRead = const Value.absent(),
                 Value<int> lastImageIndex = const Value.absent(),
                 Value<double> lastScrollOffset = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
-              }) => PendingChapterProgressCompanion.insert(
+              }) => PendingReadingProgressCompanion.insert(
                 comicSourceId: comicSourceId,
                 comicSourceUrl: comicSourceUrl,
                 chapterSourceUrl: chapterSourceUrl,
-                isRead: isRead,
                 lastImageIndex: lastImageIndex,
                 lastScrollOffset: lastScrollOffset,
                 updatedAt: updatedAt,
@@ -3700,25 +4383,25 @@ class $$PendingChapterProgressTableTableManager
       );
 }
 
-typedef $$PendingChapterProgressTableProcessedTableManager =
+typedef $$PendingReadingProgressTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $PendingChapterProgressTable,
-      PendingChapterProgressRow,
-      $$PendingChapterProgressTableFilterComposer,
-      $$PendingChapterProgressTableOrderingComposer,
-      $$PendingChapterProgressTableAnnotationComposer,
-      $$PendingChapterProgressTableCreateCompanionBuilder,
-      $$PendingChapterProgressTableUpdateCompanionBuilder,
+      $PendingReadingProgressTable,
+      PendingReadingProgressRow,
+      $$PendingReadingProgressTableFilterComposer,
+      $$PendingReadingProgressTableOrderingComposer,
+      $$PendingReadingProgressTableAnnotationComposer,
+      $$PendingReadingProgressTableCreateCompanionBuilder,
+      $$PendingReadingProgressTableUpdateCompanionBuilder,
       (
-        PendingChapterProgressRow,
+        PendingReadingProgressRow,
         BaseReferences<
           _$AppDatabase,
-          $PendingChapterProgressTable,
-          PendingChapterProgressRow
+          $PendingReadingProgressTable,
+          PendingReadingProgressRow
         >,
       ),
-      PendingChapterProgressRow,
+      PendingReadingProgressRow,
       PrefetchHooks Function()
     >;
 
@@ -3731,9 +4414,11 @@ class $AppDatabaseManager {
       $$ChaptersTableTableManager(_db, _db.chapters);
   $$ComicImagesTableTableManager get comicImages =>
       $$ComicImagesTableTableManager(_db, _db.comicImages);
-  $$PendingChapterProgressTableTableManager get pendingChapterProgress =>
-      $$PendingChapterProgressTableTableManager(
+  $$ReadingProgressTableTableManager get readingProgress =>
+      $$ReadingProgressTableTableManager(_db, _db.readingProgress);
+  $$PendingReadingProgressTableTableManager get pendingReadingProgress =>
+      $$PendingReadingProgressTableTableManager(
         _db,
-        _db.pendingChapterProgress,
+        _db.pendingReadingProgress,
       );
 }

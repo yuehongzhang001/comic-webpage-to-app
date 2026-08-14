@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/images/reader_image_cache.dart';
 import '../../../domain/chapter.dart';
 import '../../../domain/comic_image.dart';
 import '../../../features/library/data/comic_repository.dart';
@@ -17,6 +18,17 @@ import '../../../providers.dart';
 /// chapters (e.g. skipping back to check something) doesn't trigger a
 /// prefetch/evict cycle for a chapter they're not actually stopping on.
 const _settleDelay = Duration(seconds: 10);
+
+/// How long the scroll has to stay still before the reading position is
+/// written.
+///
+/// The write wakes anything watching the comic's progress (the detail page's
+/// bookmark, for one), so it must never land while the user is scrolling.
+/// Waiting for the scroll to end covers that; this delay on top coalesces a
+/// burst of short flings into one write. The position is also flushed on
+/// dispose and when the app is backgrounded, so the most a hard kill can cost
+/// is the last page turn.
+const _progressSaveDelay = Duration(seconds: 2);
 
 class ChapterReaderPage extends ConsumerStatefulWidget {
   const ChapterReaderPage({
@@ -41,9 +53,12 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
   List<ComicImage> _images = [];
   bool _loading = true;
   String? _error;
-  Timer? _progressThrottle;
+  Timer? _progressSaveTimer;
   Timer? _settleTimer;
-  int _lastSavedIndex = -1;
+
+  /// Topmost visible page. Tracked on every scroll tick, but only written to
+  /// the database once the scroll goes quiet — see [_progressSaveDelay].
+  int _topIndex = -1;
   Chapter? _nextChapter;
   late final ComicRepository _repo;
 
@@ -63,9 +78,17 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _itemPositionsListener.itemPositions.removeListener(_onScroll);
-    _progressThrottle?.cancel();
+    _progressSaveTimer?.cancel();
     _settleTimer?.cancel();
     _saveProgressNow();
+    // Hand this chapter's decoded bitmaps back before the next chapter starts
+    // filling the (global, ~100 MiB) image cache — otherwise they sit there as
+    // LRU entries and squeeze out the pages the reader is actually looking at.
+    // The child image widgets are already unmounted by the time a State is
+    // disposed, so nothing is still listening to these streams.
+    for (final image in _images) {
+      ReaderImageCache.evictUrl(image.url);
+    }
     super.dispose();
   }
 
@@ -93,13 +116,12 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
       return;
     }
 
+    final progress = await _repo.getProgress(widget.comicId);
     final chapters = await _repo.getChapters(widget.comicId);
     final currentIndex = chapters.indexWhere((c) => c.id == chapter.id);
     _nextChapter = (currentIndex >= 0 && currentIndex + 1 < chapters.length)
         ? chapters[currentIndex + 1]
         : null;
-
-    await _repo.markLastRead(widget.comicId, widget.chapterId);
 
     try {
       final images = await imageRepo.loadImages(
@@ -114,12 +136,21 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
         _images = images;
         _loading = false;
       });
-      final startIndex = chapter.lastImageIndex.clamp(0, images.length - 1);
+      // `progress` was read before this point on purpose: the save below
+      // replaces the comic's single progress record, so the stored position
+      // only applies if this is the chapter the comic was left on.
+      final startIndex =
+          (progress?.startIndexFor(chapter.id) ?? 0).clamp(0, images.length - 1);
       if (startIndex > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _itemScrollController.jumpTo(index: startIndex);
         });
       }
+      // Claim the chapter straight away rather than waiting for the first
+      // scroll to settle — opening a chapter is what makes it the comic's
+      // current one, even if the reader backs out without scrolling.
+      _topIndex = startIndex;
+      _saveProgress(startIndex);
       _settleTimer = Timer(_settleDelay, () {
         if (!mounted) return;
         ref.read(chapterImageRepositoryProvider).onChapterSettled(
@@ -140,18 +171,23 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
   void _onScroll() {
     final positions = _itemPositionsListener.itemPositions.value;
     if (positions.isEmpty) return;
-    final topIndex = positions
+    _topIndex = positions
         .where((p) => p.itemTrailingEdge > 0)
         .reduce((a, b) => a.itemLeadingEdge < b.itemLeadingEdge ? a : b)
         .index;
+  }
 
-    if (topIndex == _lastSavedIndex) return;
-    _lastSavedIndex = topIndex;
-
-    _progressThrottle?.cancel();
-    _progressThrottle = Timer(const Duration(milliseconds: 700), () {
-      _saveProgress(topIndex);
-    });
+  /// Keeps the progress write out of the scroll. The write wakes every page
+  /// watching the comic's progress, so landing one mid-scroll costs frames in
+  /// the middle of a fling; deferring it to the pause after is free.
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      _progressSaveTimer?.cancel();
+    } else if (notification is ScrollEndNotification) {
+      _progressSaveTimer?.cancel();
+      _progressSaveTimer = Timer(_progressSaveDelay, _saveProgressNow);
+    }
+    return false;
   }
 
   void _goToNextChapter() {
@@ -161,18 +197,17 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
   }
 
   void _saveProgressNow() {
-    if (_lastSavedIndex >= 0) _saveProgress(_lastSavedIndex);
+    if (_topIndex >= 0) _saveProgress(_topIndex);
   }
 
   void _saveProgress(int index) {
     final chapter = _chapter;
     if (chapter == null) return;
-    final isRead = _images.isNotEmpty && index >= _images.length - 1;
     _repo.saveProgress(
+      widget.comicId,
       chapter.id,
       lastImageIndex: index,
       lastScrollOffset: 0,
-      isRead: isRead ? true : null,
     );
   }
 
@@ -228,14 +263,17 @@ class _ChapterReaderPageState extends ConsumerState<ChapterReaderPage>
       );
     }
 
-    return ScrollablePositionedList.builder(
-      itemCount: _images.length,
-      itemScrollController: _itemScrollController,
-      itemPositionsListener: _itemPositionsListener,
-      itemBuilder: (context, index) {
-        final image = _images[index];
-        return _ReaderImage(image: image, pageNumber: index + 1);
-      },
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScrollNotification,
+      child: ScrollablePositionedList.builder(
+        itemCount: _images.length,
+        itemScrollController: _itemScrollController,
+        itemPositionsListener: _itemPositionsListener,
+        itemBuilder: (context, index) => _ReaderImage(
+          image: _images[index],
+          pageNumber: index + 1,
+        ),
+      ),
     );
   }
 }
@@ -245,6 +283,12 @@ class _ReaderImage extends StatelessWidget {
 
   final ComicImage image;
   final int pageNumber;
+
+  /// Assumed page shape, used to give the placeholder a plausible height
+  /// before the real image is decoded. Sources in this genre are close enough
+  /// to it (the one this was built against is 1440x2048, i.e. 0.703) that the
+  /// swap doesn't visibly shift anything.
+  static const _assumedAspectRatio = 0.7;
 
   @override
   Widget build(BuildContext context) {
@@ -256,22 +300,24 @@ class _ReaderImage extends StatelessWidget {
       },
       fit: BoxFit.fitWidth,
       width: double.infinity,
-      placeholder: (context, url) => AspectRatio(
-        aspectRatio: 0.7,
-        child: Container(
-          color: Colors.grey.shade900,
-          alignment: Alignment.center,
-          child: Text('$pageNumber', style: const TextStyle(color: Colors.white38)),
-        ),
+      // Decode at display width instead of the source's own resolution: a
+      // 1500px-wide page costs ~12 MB decoded, so only ~8 would fit in the
+      // image cache at once and scrolling would re-decode constantly.
+      memCacheWidth: ReaderImageCache.decodeWidthFor(context),
+      placeholder: (context, url) => _box(
+        Text('$pageNumber', style: const TextStyle(color: Colors.white38)),
       ),
-      errorWidget: (context, url, error) => AspectRatio(
-        aspectRatio: 0.7,
-        child: Container(
-          color: Colors.grey.shade900,
-          alignment: Alignment.center,
-          child: const Icon(Icons.broken_image, color: Colors.white38),
-        ),
-      ),
+      errorWidget: (context, url, error) =>
+          _box(const Icon(Icons.broken_image, color: Colors.white38)),
     );
   }
+
+  Widget _box(Widget child) => AspectRatio(
+        aspectRatio: _assumedAspectRatio,
+        child: Container(
+          color: Colors.grey.shade900,
+          alignment: Alignment.center,
+          child: child,
+        ),
+      );
 }

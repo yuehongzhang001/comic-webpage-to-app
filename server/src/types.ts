@@ -9,15 +9,14 @@ export interface ComicSyncDto {
   title: string;
   coverUrl: string | null;
   isArchived: boolean;
-  lastReadChapterSourceUrl: string | null;
   updatedAt: number;
 }
 
-export interface ChapterProgressSyncDto {
+/// One record per comic — the chapter it was left on and the position in it.
+export interface ProgressSyncDto {
   comicSourceId: string;
   comicSourceUrl: string;
   chapterSourceUrl: string;
-  isRead: boolean;
   lastImageIndex: number;
   lastScrollOffset: number;
   updatedAt: number;
@@ -25,11 +24,11 @@ export interface ChapterProgressSyncDto {
 
 export interface PushRequestBody {
   comics: ComicSyncDto[];
-  chapterProgress: ChapterProgressSyncDto[];
+  progress: ProgressSyncDto[];
 }
 
 export interface PullResponseBody {
   serverTime: number;
   comics: ComicSyncDto[];
-  chapterProgress: ChapterProgressSyncDto[];
+  progress: ProgressSyncDto[];
 }

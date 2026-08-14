@@ -4,6 +4,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/images/reader_image_cache.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../domain/chapter.dart';
 import '../../../domain/chapter_parse_status.dart';
@@ -12,6 +13,15 @@ import '../../../domain/comic_image.dart';
 import '../../../sources/source_registry.dart';
 
 const _uuid = Uuid();
+
+/// How far back [ChapterImageRepository.onChapterSettled] sweeps when evicting.
+///
+/// It used to re-evict *every* earlier chapter on each settle, so a reader 300
+/// chapters in paid 300 image queries plus a `removeFile` per image — on the
+/// main isolate, ten seconds after opening a chapter, i.e. while they were
+/// still scrolling. Anything further back than this window was already evicted
+/// when the reader passed through it.
+const _evictLookbackChapters = 10;
 
 /// Parses and caches a single chapter's images.
 ///
@@ -66,10 +76,15 @@ class ChapterImageRepository {
             headers: p.headers,
           ),
       ];
-      debugPrint(
-        '[ChapterImageRepository] loadImages chapter=$chapterId: caching ${images.length} image(s):\n'
-        '${images.map((i) => '  order=${i.imageOrder} url=${i.url} referer=${i.referer} headers=${i.headers}').join('\n')}',
-      );
+      // Debug builds only: this joins a line per page, and `debugPrint`
+      // throttles the overflow onto later frames via timers on the UI
+      // isolate — not something to pay for while the reader is scrolling.
+      if (kDebugMode) {
+        debugPrint(
+          '[ChapterImageRepository] loadImages chapter=$chapterId: caching ${images.length} image(s):\n'
+          '${images.map((i) => '  order=${i.imageOrder} url=${i.url} referer=${i.referer} headers=${i.headers}').join('\n')}',
+        );
+      }
 
       await _db.replaceChapterImages(chapterId, images);
       await _db.setChapterParseStatus(
@@ -100,7 +115,8 @@ class ChapterImageRepository {
     final index = chapters.indexWhere((c) => c.id == chapter.id);
     if (index == -1) return;
 
-    for (final earlier in chapters.take(index)) {
+    final from = (index - _evictLookbackChapters).clamp(0, index);
+    for (final earlier in chapters.sublist(from, index)) {
       await _evictChapterImages(earlier.id);
     }
 
@@ -144,6 +160,7 @@ class ChapterImageRepository {
   Future<void> _evictChapterImages(String chapterId) async {
     final images = await getCachedImages(chapterId);
     for (final image in images) {
+      ReaderImageCache.evictUrl(image.url);
       await _cacheManager.removeFile(image.url);
     }
   }

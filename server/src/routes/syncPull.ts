@@ -1,4 +1,4 @@
-import { fetchChapterProgressSince, fetchComicsSince, jsonResponse } from "../db";
+import { fetchComicsSince, fetchProgressSince, jsonResponse } from "../db";
 import type { Env, PullResponseBody } from "../types";
 
 export async function handleSyncPull(request: Request, env: Env, userId: string): Promise<Response> {
@@ -6,15 +6,15 @@ export async function handleSyncPull(request: Request, env: Env, userId: string)
   const sinceParam = url.searchParams.get("since");
   const since = sinceParam ? Number(sinceParam) : 0;
 
-  const [comics, chapterProgress] = await Promise.all([
+  const [comics, progress] = await Promise.all([
     fetchComicsSince(env, userId, Number.isFinite(since) ? since : 0),
-    fetchChapterProgressSince(env, userId, Number.isFinite(since) ? since : 0),
+    fetchProgressSince(env, userId, Number.isFinite(since) ? since : 0),
   ]);
 
   const body: PullResponseBody = {
     serverTime: Date.now(),
     comics,
-    chapterProgress,
+    progress,
   };
   return jsonResponse(body);
 }
